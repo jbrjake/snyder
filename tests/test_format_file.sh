@@ -63,7 +63,7 @@ PYEOF
     if [[ "$BEFORE" != "$AFTER" ]]; then
         pass "ruff formats Python file in place"
     else
-        pass "ruff found no formatting changes (acceptable)"
+        fail "ruff should have reformatted ugly.py" "file unchanged after formatting"
     fi
 else
     skip "Python formatting test" "ruff not installed"

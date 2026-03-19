@@ -50,7 +50,7 @@ check "gitleaks" "brew install gitleaks"
 echo ""
 
 # Python tools
-if [[ " ${LANGUAGES[*]:-} " =~ " python " ]]; then
+if [[ " ${LANGUAGES[*]+${LANGUAGES[*]}} " =~ " python " ]]; then
     echo "Python:"
     check "ruff" "pip install ruff"
     check "mypy" "pip install mypy"
@@ -61,7 +61,7 @@ if [[ " ${LANGUAGES[*]:-} " =~ " python " ]]; then
 fi
 
 # Go tools
-if [[ " ${LANGUAGES[*]:-} " =~ " go " ]]; then
+if [[ " ${LANGUAGES[*]+${LANGUAGES[*]}} " =~ " go " ]]; then
     echo "Go:"
     check "go" "https://go.dev/dl/"
     check "gofumpt" "go install mvdan.cc/gofumpt@latest"
@@ -72,7 +72,7 @@ if [[ " ${LANGUAGES[*]:-} " =~ " go " ]]; then
 fi
 
 # Rust tools
-if [[ " ${LANGUAGES[*]:-} " =~ " rust " ]]; then
+if [[ " ${LANGUAGES[*]+${LANGUAGES[*]}} " =~ " rust " ]]; then
     echo "Rust:"
     check "cargo" "https://rustup.rs/"
     check "rustfmt" "rustup component add rustfmt"
@@ -83,7 +83,7 @@ if [[ " ${LANGUAGES[*]:-} " =~ " rust " ]]; then
 fi
 
 # Swift tools
-if [[ " ${LANGUAGES[*]:-} " =~ " swift " ]]; then
+if [[ " ${LANGUAGES[*]+${LANGUAGES[*]}} " =~ " swift " ]]; then
     echo "Swift:"
     check "swift" "Install Xcode or Swift toolchain"
     check "swiftlint" "brew install swiftlint"

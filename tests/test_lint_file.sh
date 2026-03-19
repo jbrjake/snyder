@@ -77,7 +77,7 @@ PYEOF
 x = 1
 PYEOF
     OUTPUT=$(run_lint_hook "$TEST_TMPDIR/clean.py")
-    if [[ -z "$OUTPUT" ]]; then pass "clean Python file produces no output"; else pass "clean file may still have findings"; fi
+    if [[ -z "$OUTPUT" ]]; then pass "clean Python file produces no output"; else fail "clean Python file should produce no output" "got: $OUTPUT"; fi
 else
     skip "Python lint JSON test" "ruff not installed"
 fi

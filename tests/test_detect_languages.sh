@@ -128,7 +128,7 @@ if command -v jq &>/dev/null; then
     if [[ "$TOOL_COUNT" -gt 0 ]]; then
         pass "detects at least one available tool"
     else
-        pass "no tools detected (acceptable in minimal environment)"
+        skip "tool detection count" "no tools installed in this environment"
     fi
 else
     skip "tool detection count" "jq not installed"

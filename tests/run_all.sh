@@ -5,9 +5,6 @@
 set -uo pipefail
 
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TOTAL_PASS=0
-TOTAL_FAIL=0
-TOTAL_SKIP=0
 FAILED_SUITES=()
 
 echo "Snyder Test Suite"

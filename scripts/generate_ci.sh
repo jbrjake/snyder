@@ -4,23 +4,24 @@
 # Follows: parallel jobs, SHA-pinned actions, minimal permissions, caching
 
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 OUTPUT_DIR="$PROJECT_DIR/.github/workflows"
 OUTPUT_FILE="$OUTPUT_DIR/ci.yml"
 
-# Detect languages
+# Detect languages using shared library
 LANGUAGES=()
-if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_python_files "$PROJECT_DIR"; then
     LANGUAGES+=("python")
 fi
-if [[ -f "$PROJECT_DIR/go.mod" ]]; then
+if _has_go_project "$PROJECT_DIR"; then
     LANGUAGES+=("go")
 fi
-if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
+if _has_rust_project "$PROJECT_DIR"; then
     LANGUAGES+=("rust")
 fi
-if [[ -f "$PROJECT_DIR/Package.swift" ]]; then
+if _has_swift_project "$PROJECT_DIR"; then
     LANGUAGES+=("swift")
 fi
 

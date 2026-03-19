@@ -79,6 +79,20 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks DROP TABLE"; else fail "blocks DROP TA
 EXIT=$(run_block_exit "drop database mydb")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks drop database (case insensitive)"; else fail "blocks drop database" "exit $EXIT"; fi
 
+# --- Chained commands ---
+
+echo ""
+echo "Chained commands:"
+
+EXIT=$(run_block_exit "ls && rm -rf /")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks chained rm -rf /"; else fail "blocks chained rm -rf /" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "git add . ; git push --force origin main")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks chained git push --force"; else fail "blocks chained git push --force" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "echo ok && chmod 777 /tmp")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks chained chmod 777"; else fail "blocks chained chmod 777" "exit $EXIT"; fi
+
 # --- Should ALLOW (exit 0) ---
 
 echo ""
