@@ -28,6 +28,15 @@
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/lint_file.sh"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/post_bash_format.sh"
+          }
+        ]
       }
     ],
     "PreToolUse": [
