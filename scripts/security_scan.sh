@@ -10,10 +10,11 @@ if [[ "${SNYDER_SECURITY_SCAN:-true}" != "true" ]]; then
 fi
 
 PROJECT_DIR="${1:-.}"
+source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 FAILURES=0
 
 # --- Python ---
-if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_python_project "$PROJECT_DIR"; then
     if command -v bandit &>/dev/null; then
         echo "=== Python: bandit ==="
         if ! bandit -r "$PROJECT_DIR" -ll 2>&1; then
@@ -36,7 +37,7 @@ if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/
 fi
 
 # --- Go ---
-if [[ -f "$PROJECT_DIR/go.mod" ]]; then
+if _has_go_project "$PROJECT_DIR"; then
     if command -v gosec &>/dev/null; then
         echo "=== Go: gosec ==="
         if ! (cd "$PROJECT_DIR" && gosec ./... 2>&1); then
@@ -59,7 +60,7 @@ if [[ -f "$PROJECT_DIR/go.mod" ]]; then
 fi
 
 # --- Rust ---
-if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
+if _has_rust_project "$PROJECT_DIR"; then
     if command -v cargo-deny &>/dev/null; then
         echo "=== Rust: cargo-deny ==="
         if ! (cd "$PROJECT_DIR" && cargo deny check 2>&1); then
@@ -80,7 +81,7 @@ if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
 fi
 
 # --- Swift ---
-if [[ -f "$PROJECT_DIR/Package.swift" ]] || find "$PROJECT_DIR" -maxdepth 3 -name "*.swift" -not -path "*/.*" -not -path "*/.build/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_swift_files "$PROJECT_DIR"; then
     if command -v periphery &>/dev/null; then
         echo "=== Swift: periphery (dead code) ==="
         if ! (cd "$PROJECT_DIR" && periphery scan --strict 2>&1); then

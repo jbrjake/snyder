@@ -4,13 +4,14 @@
 # Exit code 0 = all pass, non-zero = type errors found
 
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 FAILURES=0
 STRICT="${SNYDER_STRICT_TYPES:-true}"
 
 # --- Python ---
-if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_python_project "$PROJECT_DIR"; then
     if command -v mypy &>/dev/null; then
         echo "=== Python: mypy ==="
         MYPY_ARGS=("$PROJECT_DIR")
@@ -38,7 +39,7 @@ fi
 
 # --- Go ---
 # Go's compiler IS the type checker — compilation errors are type errors
-if [[ -f "$PROJECT_DIR/go.mod" ]]; then
+if _has_go_project "$PROJECT_DIR"; then
     if command -v go &>/dev/null; then
         echo "=== Go: go vet ==="
         if ! (cd "$PROJECT_DIR" && go vet ./... 2>&1); then
@@ -52,7 +53,7 @@ fi
 
 # --- Rust ---
 # Rust's compiler IS the type checker — cargo check is the fast path
-if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
+if _has_rust_project "$PROJECT_DIR"; then
     if command -v cargo &>/dev/null; then
         echo "=== Rust: cargo check ==="
         if ! (cd "$PROJECT_DIR" && cargo check 2>&1); then
@@ -65,7 +66,7 @@ if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
 fi
 
 # --- Swift ---
-if [[ -f "$PROJECT_DIR/Package.swift" ]]; then
+if _has_swift_project "$PROJECT_DIR"; then
     if command -v swift &>/dev/null; then
         echo "=== Swift: swift build (type check) ==="
         if [[ "$STRICT" == "true" ]]; then

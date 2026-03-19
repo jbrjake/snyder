@@ -84,6 +84,12 @@ cat >> "$OUTPUT_FILE" << 'PYTHON'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/ruff
+          key: python-${{ runner.os }}-${{ hashFiles('**/pyproject.toml', '**/requirements*.txt') }}
       - run: pip install mypy
       - run: pip install -e ".[dev]" 2>/dev/null || pip install -r requirements.txt 2>/dev/null || true
       - run: mypy --strict .
@@ -95,6 +101,12 @@ cat >> "$OUTPUT_FILE" << 'PYTHON'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/ruff
+          key: python-${{ runner.os }}-${{ hashFiles('**/pyproject.toml', '**/requirements*.txt') }}
       - run: pip install -e ".[dev]" 2>/dev/null || pip install -r requirements.txt 2>/dev/null || true
       - run: pip install pytest pytest-cov
       - run: pytest --cov --cov-fail-under=${SNYDER_COVERAGE_THRESHOLD:-80}
@@ -205,6 +217,12 @@ cat >> "$OUTPUT_FILE" << 'SWIFT'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm
+          key: swift-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
       - run: swift build -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors
 
   swift-test:

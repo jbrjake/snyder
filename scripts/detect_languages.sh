@@ -4,13 +4,14 @@
 # Used by SessionStart hook to inject context
 
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 DETECTED=()
 TOOLS=()
 
 # --- Python ---
-if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" -not -path "*/__pycache__/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_python_files "$PROJECT_DIR"; then
     DETECTED+=("python")
 fi
 if [[ -f "$PROJECT_DIR/pyproject.toml" ]] || [[ -f "$PROJECT_DIR/setup.py" ]] || [[ -f "$PROJECT_DIR/setup.cfg" ]] || ls "$PROJECT_DIR"/requirements*.txt 1>/dev/null 2>&1 || [[ -f "$PROJECT_DIR/Pipfile" ]]; then
@@ -20,23 +21,18 @@ if [[ -f "$PROJECT_DIR/pyproject.toml" ]] || [[ -f "$PROJECT_DIR/setup.py" ]] ||
 fi
 
 # --- Go ---
-if [[ -f "$PROJECT_DIR/go.mod" ]] || find "$PROJECT_DIR" -maxdepth 3 -name "*.go" -not -path "*/.*" -not -path "*/vendor/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_go_files "$PROJECT_DIR"; then
     DETECTED+=("go")
 fi
 
 # --- Rust ---
-if [[ -f "$PROJECT_DIR/Cargo.toml" ]] || find "$PROJECT_DIR" -maxdepth 3 -name "*.rs" -not -path "*/.*" -not -path "*/target/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_rust_files "$PROJECT_DIR"; then
     DETECTED+=("rust")
 fi
 
 # --- Swift ---
-if [[ -f "$PROJECT_DIR/Package.swift" ]] || find "$PROJECT_DIR" -maxdepth 3 -name "*.swift" -not -path "*/.*" -not -path "*/.build/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_swift_files "$PROJECT_DIR"; then
     DETECTED+=("swift")
-fi
-if ls "$PROJECT_DIR"/*.xcodeproj 1>/dev/null 2>&1 || ls "$PROJECT_DIR"/*.xcworkspace 1>/dev/null 2>&1; then
-    if [[ ! " ${DETECTED[*]:-} " =~ " swift " ]]; then
-        DETECTED+=("swift")
-    fi
 fi
 
 # --- Detect available tools ---

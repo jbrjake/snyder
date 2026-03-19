@@ -4,6 +4,7 @@
 # Exit code 0 = all clean, non-zero = violations found
 
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 FAILURES=0
@@ -14,7 +15,7 @@ report() {
 }
 
 # --- Python ---
-if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_python_project "$PROJECT_DIR"; then
     if command -v ruff &>/dev/null; then
         report "=== Python: ruff check ==="
         if ! ruff check "$PROJECT_DIR" 2>&1; then
@@ -37,7 +38,7 @@ if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/
 fi
 
 # --- Go ---
-if [[ -f "$PROJECT_DIR/go.mod" ]]; then
+if _has_go_project "$PROJECT_DIR"; then
     if command -v golangci-lint &>/dev/null; then
         report "=== Go: golangci-lint ==="
         if ! (cd "$PROJECT_DIR" && golangci-lint run ./... 2>&1); then
@@ -63,7 +64,7 @@ if [[ -f "$PROJECT_DIR/go.mod" ]]; then
 fi
 
 # --- Rust ---
-if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
+if _has_rust_project "$PROJECT_DIR"; then
     if command -v cargo &>/dev/null; then
         report "=== Rust: cargo clippy ==="
         if ! (cd "$PROJECT_DIR" && cargo clippy -- -D warnings 2>&1); then
@@ -86,7 +87,7 @@ if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
 fi
 
 # --- Swift ---
-if [[ -f "$PROJECT_DIR/Package.swift" ]] || find "$PROJECT_DIR" -maxdepth 3 -name "*.swift" -not -path "*/.*" 2>/dev/null | head -1 | grep -q .; then
+if _has_swift_files "$PROJECT_DIR"; then
     if command -v swiftlint &>/dev/null; then
         report "=== Swift: swiftlint ==="
         if ! swiftlint lint --strict --path "$PROJECT_DIR" 2>&1; then

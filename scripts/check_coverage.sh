@@ -3,6 +3,7 @@
 # Exit code 0 = meets threshold, non-zero = below threshold
 
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 THRESHOLD="${SNYDER_COVERAGE_THRESHOLD:-80}"
@@ -13,7 +14,7 @@ echo ""
 FAILURES=0
 
 # --- Python ---
-if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" 2>/dev/null | head -1 | grep -q .; then
+if _has_python_project "$PROJECT_DIR"; then
     if command -v coverage &>/dev/null; then
         echo "=== Python: coverage report ==="
         if [[ -f "$PROJECT_DIR/.coverage" ]]; then
@@ -33,7 +34,7 @@ if find "$PROJECT_DIR" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/
 fi
 
 # --- Go ---
-if [[ -f "$PROJECT_DIR/go.mod" ]]; then
+if _has_go_project "$PROJECT_DIR"; then
     if command -v go &>/dev/null; then
         echo "=== Go: coverage ==="
         COVER_TMP=$(mktemp /tmp/snyder_cover.XXXXXX.out)
@@ -55,7 +56,7 @@ if [[ -f "$PROJECT_DIR/go.mod" ]]; then
 fi
 
 # --- Rust ---
-if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
+if _has_rust_project "$PROJECT_DIR"; then
     if command -v cargo-tarpaulin &>/dev/null; then
         echo "=== Rust: tarpaulin coverage ==="
         if ! (cd "$PROJECT_DIR" && cargo tarpaulin --fail-under "$THRESHOLD" 2>&1); then
@@ -81,7 +82,7 @@ if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
 fi
 
 # --- Swift ---
-if [[ -f "$PROJECT_DIR/Package.swift" ]]; then
+if _has_swift_project "$PROJECT_DIR"; then
     if command -v swift &>/dev/null; then
         echo "=== Swift: coverage ==="
         if (cd "$PROJECT_DIR" && swift test --enable-code-coverage 2>&1); then

@@ -1,3 +1,5 @@
+> **Note:** This is the original design document written before implementation. The project name changed from `code-guardian` to `snyder`, and environment variable prefixes changed from `GUARDIAN_*` to `SNYDER_*`. The design principles and architecture described here remain accurate.
+
 # Blueprint: `code-guardian` — Automated Code Quality Enforcement Skill for Claude Code Agents
 
 ## Purpose
