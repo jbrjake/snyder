@@ -18,23 +18,32 @@ Three layers, each backing up the last:
 
 ## Installation
 
-This is a Claude Code skill. Drop it in your skills directory:
+Install from the marketplace:
 
-```bash
-cp -r snyder/ ~/.claude/skills/snyder/
+```
+/plugin install snyder
 ```
 
-Or symlink it if you want to keep pulling updates:
+Or from a local clone:
 
 ```bash
-ln -s /path/to/snyder ~/.claude/skills/snyder
+claude --plugin-dir /path/to/snyder
 ```
 
-Then tell Claude to use it. Say "set up code quality" or "harden this project" or "run on hard mode" and Snyder will wake up.
+Once installed, Snyder's hooks start working immediately — every edit gets formatted and linted, dangerous commands get blocked, and the quality gate fires before Claude can say "done." You can also invoke him directly:
+
+```
+/snyder:harden                    # Full enforcement stack
+/snyder:setup                     # Audit installed tools
+/snyder:check                     # Run lint + types + tests
+/snyder:ci                        # Generate GitHub Actions workflow
+```
+
+Or just say "harden this project" or "run on hard mode" and the Agent Skill activates on its own.
 
 ## What's inside
 
-13 scripts, 7 reference docs, 3 asset templates, 52 eval test cases, and one very small, very bald man who has opinions about your commit messages.
+13 scripts, 7 reference docs, 3 asset templates, 4 slash commands, 4 hooks, 52 eval test cases, and one very small, very bald man who has opinions about your commit messages.
 
 ## Who Snyder is
 
@@ -69,7 +78,7 @@ Every tool runs at the strictest setting that still compiles. `select = ["ALL"]`
 
 ## The hooks
 
-Four hooks get installed into `.claude/settings.json`:
+Four hooks fire automatically via `hooks/hooks.json` — no manual configuration needed:
 
 **PostToolUse: format.** After every edit, the file gets reformatted by the canonical formatter for its language. Claude never sees the unformatted version. This is the gofmt philosophy applied to everything — formatting is not a discussion, it's a setting.
 

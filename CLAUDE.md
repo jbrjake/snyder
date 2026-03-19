@@ -4,15 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-Snyder is a Claude Code skill for automated code quality enforcement across Python, Go, Rust, and Swift projects. It is not a standalone application — it is a skill that installs hooks, runs scripts, and generates CI configs to enforce quality deterministically.
+Snyder is a Claude Code **plugin** for automated code quality enforcement across Python, Go, Rust, and Swift projects. It bundles an Agent Skill, hooks, slash commands, and scripts into a single distributable unit.
+
+## Plugin structure
+
+```
+snyder/
+├── .claude-plugin/plugin.json    # Plugin manifest
+├── skills/snyder/SKILL.md        # Agent Skill (auto-invoked by Claude based on context)
+├── commands/                     # Slash commands (/snyder:setup, /snyder:check, /snyder:ci, /snyder:harden)
+├── hooks/hooks.json              # PostToolUse, PreToolUse, Stop, SessionStart hooks
+├── scripts/                      # 13 shell scripts invoked by hooks and commands
+├── references/                   # Per-language config docs + persona
+├── assets/                       # Template configs (pre-commit, codecov, dependabot)
+└── evals/evals.json              # 52 test cases
+```
 
 ## Architecture
 
 Three-layer defense-in-depth:
 
-1. **SKILL.md** (probabilistic) — Claude reads instructions and follows them by judgment. Explains the *why* behind every rule so Claude follows them more reliably.
-2. **Hooks** (deterministic) — Fire on every tool use. PostToolUse auto-formats/lints, PreToolUse blocks dangerous commands, Stop runs the full quality gate, SessionStart injects project context.
-3. **Scripts** (executable) — Shell scripts in `scripts/` that hooks invoke. Exit code 2 = hard block. JSON output for hook communication via `additionalContext`.
+1. **skills/snyder/SKILL.md** (probabilistic) — Claude reads instructions and follows them by judgment. Explains the *why* behind every rule so Claude follows them more reliably.
+2. **hooks/hooks.json** (deterministic) — Fire on every tool use. PostToolUse auto-formats/lints, PreToolUse blocks dangerous commands, Stop runs the full quality gate, SessionStart injects project context. Uses `${CLAUDE_PLUGIN_ROOT}` to reference scripts.
+3. **scripts/** (executable) — Shell scripts that hooks invoke. Exit code 2 = hard block. JSON output for hook communication via `additionalContext`.
 
 ## Key Design Decisions
 
@@ -24,7 +38,7 @@ Three-layer defense-in-depth:
 
 ## Scripts
 
-All scripts are in `scripts/`, all executable, all use `#!/usr/bin/env bash` with `set -uo pipefail`. They gracefully degrade when tools are missing (`command -v` checks, exit 0 on missing formatter).
+All scripts are in `scripts/`, all executable, all use `#!/usr/bin/env bash` with `set -uo pipefail`. They gracefully degrade when tools are missing (`command -v` checks, exit 0 on missing formatter). Hooks reference them via `${CLAUDE_PLUGIN_ROOT}/scripts/`.
 
 **Hook scripts** (read JSON from stdin via `jq`):
 - `format_file.sh` — PostToolUse, reads `tool_input.file_path`, dispatches to ruff/gofumpt/rustfmt/swift-format. Always exits 0.
@@ -58,7 +72,17 @@ Snyder is a character. Short, wiry, bald, dryly sarcastic. All script output and
 
 **Adding a new language:** Create `references/<language>.md` following the existing pattern (tool config, rationale, CI snippet). Add detection logic to `detect_languages.sh`. Add format/lint/type-check/test dispatching to the respective scripts via case statements on file extension.
 
-**Adding a new hook type:** Define the hook JSON in SKILL.md's Hook Installation section. Write or extend a script in `scripts/`. Hook scripts that block must exit 2 and output `permissionDecision: "deny"`.
+**Adding a new hook:** Add an entry to `hooks/hooks.json`. Write or extend a script in `scripts/`. Hook scripts that block must exit 2 and output `permissionDecision: "deny"`.
+
+**Adding a new command:** Create a markdown file in `commands/`. It becomes `/snyder:<filename>`. Use `${CLAUDE_PLUGIN_ROOT}` to reference plugin scripts.
+
+## Testing locally
+
+```bash
+claude --plugin-dir /path/to/snyder
+```
+
+Then try `/snyder:setup`, `/snyder:check`, `/snyder:ci`, or `/snyder:harden`.
 
 ## Evals
 
