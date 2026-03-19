@@ -54,4 +54,35 @@ else
     skip "Python coverage tool not installed" "requires coverage"
 fi
 
+# --- Fail closed: language detected, no coverage tool (P2-020) ---
+
+echo ""
+echo "Fail closed (P2-020):"
+
+# Python project but no coverage tool (strip PATH)
+mkdir -p "$TEST_TMPDIR/py_nocov"
+echo "x = 1" > "$TEST_TMPDIR/py_nocov/main.py"
+
+OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/py_nocov" 2>&1)
+EXIT=$?
+if [[ $EXIT -ne 0 ]]; then pass "fails closed when Python detected but no coverage tool"; else fail "fails closed when Python but no coverage" "exit $EXIT"; fi
+echo "$OUTPUT" | assert_contains "fail-closed mentions languages" "language"
+
+# Go project but no go (strip PATH)
+mkdir -p "$TEST_TMPDIR/go_nocov"
+echo "module test" > "$TEST_TMPDIR/go_nocov/go.mod"
+
+OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/go_nocov" 2>&1)
+EXIT=$?
+if [[ $EXIT -ne 0 ]]; then pass "fails closed when Go detected but no coverage tool"; else fail "fails closed when Go but no coverage" "exit $EXIT"; fi
+
+# Rust project but no cargo (strip PATH)
+mkdir -p "$TEST_TMPDIR/rs_nocov"
+echo '[package]
+name = "test"' > "$TEST_TMPDIR/rs_nocov/Cargo.toml"
+
+OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/rs_nocov" 2>&1)
+EXIT=$?
+if [[ $EXIT -ne 0 ]]; then pass "fails closed when Rust detected but no coverage tool"; else fail "fails closed when Rust but no coverage" "exit $EXIT"; fi
+
 finish
