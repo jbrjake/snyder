@@ -30,11 +30,21 @@ touch "$PY_DIR/src/app.py"
 OUTPUT=$("$SCRIPT" "$PY_DIR" 2>&1)
 echo "$OUTPUT" | assert_contains "detects Python from .py file" "python"
 
+# P3-019: pyproject.toml alone (no .py files) no longer triggers Python detection
+# — aligns detect_languages.sh with quality gate scripts. Python tools need .py files.
 PY_DIR2="$TEST_TMPDIR/py_project2"
 mkdir -p "$PY_DIR2"
 echo '[project]' > "$PY_DIR2/pyproject.toml"
 OUTPUT=$("$SCRIPT" "$PY_DIR2" 2>&1)
-echo "$OUTPUT" | assert_contains "detects Python from pyproject.toml" "python"
+echo "$OUTPUT" | assert_not_contains "no Python from bare pyproject.toml" "python"
+
+# But pyproject.toml WITH .py files still works
+PY_DIR3="$TEST_TMPDIR/py_project3"
+mkdir -p "$PY_DIR3"
+echo '[project]' > "$PY_DIR3/pyproject.toml"
+touch "$PY_DIR3/app.py"
+OUTPUT=$("$SCRIPT" "$PY_DIR3" 2>&1)
+echo "$OUTPUT" | assert_contains "detects Python from pyproject.toml + .py" "python"
 
 # --- Go detection ---
 

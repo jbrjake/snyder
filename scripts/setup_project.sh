@@ -88,7 +88,8 @@ if [[ " ${LANGUAGES[*]+${LANGUAGES[*]}} " =~ " swift " ]]; then
     check "swift" "Install Xcode or Swift toolchain"
     check "swiftlint" "brew install swiftlint"
     check "swiftformat" "brew install swiftformat"
-    check "periphery" "brew install peripheryapp/periphery/periphery"
+    # P3-017: Correct Homebrew tap is peripherytools, not peripheryapp
+    check "periphery" "brew install peripherytools/periphery/periphery"
     echo ""
 fi
 

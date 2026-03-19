@@ -11,13 +11,11 @@ DETECTED=()
 TOOLS=()
 
 # --- Python ---
+# P3-019: Use _has_python_files consistently (same as quality gate scripts).
+# Separate manifest-only check removed — it caused detect_languages to report
+# Python for Pipfile-only projects that the quality gate would then skip.
 if _has_python_files "$PROJECT_DIR"; then
     DETECTED+=("python")
-fi
-if [[ -f "$PROJECT_DIR/pyproject.toml" ]] || [[ -f "$PROJECT_DIR/setup.py" ]] || [[ -f "$PROJECT_DIR/setup.cfg" ]] || ls "$PROJECT_DIR"/requirements*.txt 1>/dev/null 2>&1 || [[ -f "$PROJECT_DIR/Pipfile" ]]; then
-    if [[ ! " ${DETECTED[*]:-} " =~ " python " ]]; then
-        DETECTED+=("python")
-    fi
 fi
 
 # --- Go ---

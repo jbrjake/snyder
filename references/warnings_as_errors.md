@@ -100,7 +100,8 @@ There is nothing to configure for the compiler. It is already doing the right th
 For `golangci-lint`, the default `issues-exit-code` is `1`, which means lint violations fail the build. Verify someone has not sabotaged this:
 
 ```yaml
-# .golangci.yml
+# .golangci.yml (v2 format — requires version: "2" at top level)
+version: "2"
 run:
   issues-exit-code: 1  # This is the default. I am writing it explicitly
                         # because I do not trust you to leave defaults alone.
@@ -131,12 +132,14 @@ defer f.Close()
 In `.golangci.yml`:
 
 ```yaml
+# P3-023: v2 format uses linters.settings, not linters-settings
+linters:
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
 issues:
   exclude-use-default: false
-linters-settings:
-  nolintlint:
-    require-explanation: true
-    require-specific: true
 ```
 
 This ensures no one can write a bare `//nolint` to silence everything. They must name the specific linter and explain themselves. To me. In writing.
