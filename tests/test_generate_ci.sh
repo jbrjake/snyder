@@ -75,6 +75,8 @@ echo "$CI" | assert_contains "has rust-clippy job" "rust-clippy"
 echo "$CI" | assert_contains "has rust-test job" "rust-test"
 echo "$CI" | assert_contains "has rust-deny job" "rust-deny"
 echo "$CI" | assert_contains "RUSTFLAGS -D warnings" "RUSTFLAGS"
+echo "$CI" | assert_contains "clippy uses --all-targets --all-features" "--all-targets --all-features"
+echo "$CI" | assert_contains "rust test uses --all-features" "cargo test --all-features"
 
 # --- Swift project ---
 
@@ -92,6 +94,29 @@ echo "$CI" | assert_contains "has swift-lint job" "swift-lint"
 echo "$CI" | assert_contains "swift uses macos-15" "macos-15"
 echo "$CI" | assert_contains "warnings-as-errors flag" "warnings-as-errors"
 echo "$CI" | assert_contains "strict concurrency" "strict-concurrency"
+echo "$CI" | assert_contains "swift test has warnings-as-errors" "swift test -Xswiftc -warnings-as-errors"
+
+# --- Coverage threshold ---
+
+echo ""
+echo "Coverage threshold:"
+
+COV_DIR="$TEST_TMPDIR/cov"
+mkdir -p "$COV_DIR/src"
+touch "$COV_DIR/src/app.py"
+SNYDER_COVERAGE_THRESHOLD=95 "$SCRIPT" "$COV_DIR" > /dev/null 2>&1
+CI=$(cat "$COV_DIR/.github/workflows/ci.yml")
+echo "$CI" | assert_contains "custom threshold expanded at generation time" "cov-fail-under=95"
+echo "$CI" | assert_not_contains "threshold placeholder not left in YAML" "COV_THRESHOLD_PLACEHOLDER"
+echo "$CI" | assert_not_contains "shell variable not left in YAML" "SNYDER_COVERAGE_THRESHOLD"
+
+# Default threshold
+COV_DIR2="$TEST_TMPDIR/cov2"
+mkdir -p "$COV_DIR2/src"
+touch "$COV_DIR2/src/app.py"
+"$SCRIPT" "$COV_DIR2" > /dev/null 2>&1
+CI=$(cat "$COV_DIR2/.github/workflows/ci.yml")
+echo "$CI" | assert_contains "default threshold is 80" "cov-fail-under=80"
 
 # --- SHA pinning ---
 

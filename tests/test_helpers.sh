@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # test_helpers.sh — Shared test infrastructure for Snyder script tests
 # Source this file at the top of each test file.
+#
+# Uses temp files for result tracking because assert functions called
+# via pipes (echo | assert_contains) run in subshells where variable
+# changes don't propagate back to the parent.
 
 set -uo pipefail
 
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS_DIR="$(cd "$TESTS_DIR/../scripts" && pwd)"
-PASS_COUNT=0
-FAIL_COUNT=0
-SKIP_COUNT=0
 TEST_TMPDIR=""
+_RESULTS_FILE=""
 
 # Colors (if terminal supports them)
 if [[ -t 1 ]]; then
@@ -27,12 +29,16 @@ fi
 # Create a fresh temp directory for each test file
 setup_test_env() {
     TEST_TMPDIR=$(mktemp -d "${TMPDIR:-/tmp}/snyder-test.XXXXXX")
+    _RESULTS_FILE=$(mktemp "${TMPDIR:-/tmp}/snyder-results.XXXXXX")
 }
 
-# Clean up temp directory
+# Clean up temp directory and results file
 teardown_test_env() {
     if [[ -n "$TEST_TMPDIR" ]] && [[ -d "$TEST_TMPDIR" ]]; then
         rm -rf "$TEST_TMPDIR"
+    fi
+    if [[ -n "${_RESULTS_FILE:-}" ]] && [[ -f "$_RESULTS_FILE" ]]; then
+        rm -f "$_RESULTS_FILE"
     fi
 }
 
@@ -105,15 +111,15 @@ assert_file_exists() {
     fi
 }
 
-# Record pass
+# Record pass — writes to file so it works across subshells (pipes)
 pass() {
-    PASS_COUNT=$((PASS_COUNT + 1))
+    echo "PASS" >> "$_RESULTS_FILE"
     echo -e "  ${GREEN}PASS${NC}  $1"
 }
 
 # Record failure
 fail() {
-    FAIL_COUNT=$((FAIL_COUNT + 1))
+    echo "FAIL" >> "$_RESULTS_FILE"
     echo -e "  ${RED}FAIL${NC}  $1"
     if [[ -n "${2:-}" ]]; then
         echo "        $2"
@@ -122,18 +128,26 @@ fail() {
 
 # Record skip
 skip() {
-    SKIP_COUNT=$((SKIP_COUNT + 1))
+    echo "SKIP" >> "$_RESULTS_FILE"
     echo -e "  ${YELLOW}SKIP${NC}  $1 — ${2:-}"
 }
 
 # Print summary and exit with appropriate code
 finish() {
-    local total=$((PASS_COUNT + FAIL_COUNT + SKIP_COUNT))
+    local pass_count fail_count skip_count total
+    pass_count=$(grep -c '^PASS$' "$_RESULTS_FILE" 2>/dev/null || true)
+    fail_count=$(grep -c '^FAIL$' "$_RESULTS_FILE" 2>/dev/null || true)
+    skip_count=$(grep -c '^SKIP$' "$_RESULTS_FILE" 2>/dev/null || true)
+    # Default to 0 if grep produced empty output
+    pass_count="${pass_count:-0}"
+    fail_count="${fail_count:-0}"
+    skip_count="${skip_count:-0}"
+    total=$((pass_count + fail_count + skip_count))
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    echo -e "  ${GREEN}$PASS_COUNT passed${NC}, ${RED}$FAIL_COUNT failed${NC}, ${YELLOW}$SKIP_COUNT skipped${NC} (of $total)"
+    echo -e "  ${GREEN}$pass_count passed${NC}, ${RED}$fail_count failed${NC}, ${YELLOW}$skip_count skipped${NC} (of $total)"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    if [[ $FAIL_COUNT -gt 0 ]]; then
+    if [[ $fail_count -gt 0 ]]; then
         exit 1
     fi
     exit 0

@@ -6,7 +6,7 @@ Petty about it, too.
 
 ## What this actually does
 
-You install Snyder into a project. From that point on, every file Claude touches gets silently reformatted. Every edit gets linted, with findings injected back into the conversation so Claude sees its own mistakes before moving on. When Claude tries to finish a task, a subagent runs the full quality suite — linter, type checker, test runner — and blocks completion if anything fails. If Claude tries to `git push --force` or `rm -rf /` or pipe curl into bash, the command gets denied before it executes.
+You install Snyder into a project. From that point on, every file Claude touches gets silently reformatted. Every edit gets linted, with findings injected back into the conversation so Claude sees its own mistakes before moving on. When Claude tries to finish a task, a quality gate runs the full suite — linter, type checker, test runner — and blocks completion if anything fails. If Claude tries to `git push --force` or `rm -rf /` or pipe curl into bash, the command gets denied before it executes.
 
 The philosophy is simple: CLAUDE.md rules are suggestions the model follows maybe 70% of the time. Hooks fire 100% of the time. Snyder bridges both — it gives Claude the *understanding* of why rules exist (LLMs comply more reliably when they understand the reasoning), then installs hooks that make violations physically impossible.
 
@@ -43,7 +43,7 @@ Or just say "harden this project" or "run on hard mode" and the Agent Skill acti
 
 ## What's inside
 
-15 scripts, 8 reference docs, 3 asset templates, 4 slash commands, 4 hooks, 60 eval test cases, 89 script tests, and one very small, very bald man who has opinions about your commit messages.
+15 scripts, 8 reference docs, 3 asset templates, 4 slash commands, 5 hooks, 60 eval test cases, 169 script tests, and one very small, very bald man who has opinions about your commit messages.
 
 ## Who Snyder is
 
@@ -78,7 +78,9 @@ Every tool runs at the strictest setting that still compiles. `select = ["ALL"]`
 
 ## The hooks
 
-Four hooks fire automatically via `hooks/hooks.json` — no manual configuration needed:
+Five hooks fire automatically via `hooks/hooks.json` — no manual configuration needed:
+
+**SessionStart: context injection.** At the start of every session, Snyder scans the project for languages and available tools, then injects the results so Claude knows what it's working with from turn one.
 
 **PostToolUse: format.** After every edit, the file gets reformatted by the canonical formatter for its language. Claude never sees the unformatted version. This is the gofmt philosophy applied to everything — formatting is not a discussion, it's a setting.
 

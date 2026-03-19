@@ -87,7 +87,7 @@ Snyder is a character. Short, wiry, bald, dryly sarcastic. All script output and
 bash tests/run_all.sh
 ```
 
-64 tests across 6 test files covering: block_dangerous, detect_languages, format_file, generate_ci, lint_file, and validate_commit_msg. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
+169 tests across 10 test files covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
 
 ### Plugin integration
 
