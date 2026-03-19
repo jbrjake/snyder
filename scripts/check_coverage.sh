@@ -7,6 +7,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 THRESHOLD="${SNYDER_COVERAGE_THRESHOLD:-80}"
+if ! [[ "$THRESHOLD" =~ ^[0-9]+$ ]]; then
+    echo "Snyder: Invalid coverage threshold '$THRESHOLD' — must be an integer. Using 80."
+    THRESHOLD=80
+fi
 
 echo "Coverage threshold: ${THRESHOLD}%"
 echo ""
@@ -18,8 +22,7 @@ if _has_python_project "$PROJECT_DIR"; then
     if command -v coverage &>/dev/null; then
         echo "=== Python: coverage report ==="
         if [[ -f "$PROJECT_DIR/.coverage" ]]; then
-            TOTAL=$(coverage report --fail-under="$THRESHOLD" 2>&1)
-            if [[ $? -ne 0 ]]; then
+            if ! TOTAL=$(coverage report --fail-under="$THRESHOLD" 2>&1); then
                 echo "$TOTAL"
                 FAILURES=$((FAILURES + 1))
                 echo "FAIL: Python coverage below ${THRESHOLD}%"
@@ -37,9 +40,14 @@ fi
 if _has_go_project "$PROJECT_DIR"; then
     if command -v go &>/dev/null; then
         echo "=== Go: coverage ==="
-        COVER_TMP=$(mktemp /tmp/snyder_cover.XXXXXX.out)
-        COVER_OUT=$(cd "$PROJECT_DIR" && go test -coverprofile="$COVER_TMP" ./... 2>&1)
-        if [[ -f "$COVER_TMP" ]] && [[ -s "$COVER_TMP" ]]; then
+        COVER_TMP=$(mktemp "${TMPDIR:-/tmp}/snyder_cover.XXXXXX.out")
+        trap 'rm -f "$COVER_TMP"' EXIT
+        if ! COVER_OUT=$(cd "$PROJECT_DIR" && go test -coverprofile="$COVER_TMP" ./... 2>&1); then
+            echo "$COVER_OUT"
+            FAILURES=$((FAILURES + 1))
+            echo "FAIL: Go tests failed during coverage run"
+            rm -f "$COVER_TMP"
+        elif [[ -f "$COVER_TMP" ]] && [[ -s "$COVER_TMP" ]]; then
             TOTAL_LINE=$(go tool cover -func="$COVER_TMP" | tail -1)
             PERCENT=$(echo "$TOTAL_LINE" | grep -oE '[0-9]+\.[0-9]+' | tail -1 || true)
             if [[ -z "${PERCENT:-}" ]]; then
@@ -71,8 +79,7 @@ if _has_rust_project "$PROJECT_DIR"; then
         fi
     elif command -v cargo-llvm-cov &>/dev/null; then
         echo "=== Rust: llvm-cov coverage ==="
-        RESULT=$(cd "$PROJECT_DIR" && cargo llvm-cov --fail-under-lines "$THRESHOLD" 2>&1)
-        if [[ $? -ne 0 ]]; then
+        if ! RESULT=$(cd "$PROJECT_DIR" && cargo llvm-cov --fail-under-lines "$THRESHOLD" 2>&1); then
             echo "$RESULT"
             FAILURES=$((FAILURES + 1))
             echo "FAIL: Rust coverage below ${THRESHOLD}%"
@@ -91,10 +98,10 @@ if _has_swift_project "$PROJECT_DIR"; then
         echo "=== Swift: coverage ==="
         if (cd "$PROJECT_DIR" && swift test --enable-code-coverage 2>&1); then
             BIN_PATH=$(cd "$PROJECT_DIR" && swift build --show-bin-path 2>/dev/null)
-            PROFDATA=$(find "$PROJECT_DIR/.build" -name "default.profdata" 2>/dev/null | head -1)
+            PROFDATA=$(find "$PROJECT_DIR/.build" -name "default.profdata" -print -quit 2>/dev/null)
             if [[ -n "$BIN_PATH" ]] && [[ -n "$PROFDATA" ]]; then
                 # Find the test binary
-                TEST_BIN=$(find "$BIN_PATH" -name "*PackageTests" -o -name "*Tests" 2>/dev/null | head -1)
+                TEST_BIN=$(find "$BIN_PATH" \( -name "*PackageTests" -o -name "*Tests" \) -print -quit 2>/dev/null)
                 if [[ -n "$TEST_BIN" ]]; then
                     COV_OUTPUT=$(xcrun llvm-cov report "$TEST_BIN" -instr-profile "$PROFDATA" -ignore-filename-regex='\.build|Tests' 2>/dev/null || true)
                     if [[ -n "$COV_OUTPUT" ]]; then
@@ -109,9 +116,17 @@ if _has_swift_project "$PROJECT_DIR"; then
                             else
                                 echo "PASS: Swift coverage meets threshold"
                             fi
+                        else
+                            echo "SKIP: Could not parse Swift coverage percentage"
                         fi
+                    else
+                        echo "SKIP: llvm-cov produced no output"
                     fi
+                else
+                    echo "SKIP: Could not find test binary for Swift coverage"
                 fi
+            else
+                echo "SKIP: Could not find profdata or bin path for Swift coverage"
             fi
         else
             FAILURES=$((FAILURES + 1))
