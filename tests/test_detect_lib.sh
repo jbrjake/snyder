@@ -76,7 +76,18 @@ SW2="$TEST_TMPDIR/swift_file_only"
 mkdir -p "$SW2/Sources"
 touch "$SW2/Sources/App.swift"
 if _has_swift_files "$SW2"; then pass "has_swift_files: .swift file without Package.swift"; else fail "has_swift_files: .swift without Package.swift"; fi
-if ! _has_swift_project "$SW2"; then pass "has_swift_project: false without Package.swift"; else fail "has_swift_project: should be false without Package.swift"; fi
+if ! _has_swift_project "$SW2"; then pass "has_swift_project: false without any project marker"; else fail "has_swift_project: should be false without any project marker"; fi
+
+# P2-013: Xcode projects should be detected as Swift projects
+SW3="$TEST_TMPDIR/swift_xcode"
+mkdir -p "$SW3/MyApp.xcodeproj"
+if _has_swift_files "$SW3"; then pass "has_swift_files: .xcodeproj"; else fail "has_swift_files: .xcodeproj"; fi
+if _has_swift_project "$SW3"; then pass "has_swift_project: .xcodeproj"; else fail "has_swift_project: .xcodeproj"; fi
+
+SW4="$TEST_TMPDIR/swift_workspace"
+mkdir -p "$SW4/MyApp.xcworkspace"
+if _has_swift_files "$SW4"; then pass "has_swift_files: .xcworkspace"; else fail "has_swift_files: .xcworkspace"; fi
+if _has_swift_project "$SW4"; then pass "has_swift_project: .xcworkspace"; else fail "has_swift_project: .xcworkspace"; fi
 
 # --- Default directory ---
 

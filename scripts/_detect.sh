@@ -48,5 +48,5 @@ _has_swift_files() {
 }
 
 _has_swift_project() {
-    [[ -f "${1:-.}/Package.swift" ]]
+    [[ -f "${1:-.}/Package.swift" ]] || ls "${1:-.}"/*.xcodeproj 1>/dev/null 2>&1 || ls "${1:-.}"/*.xcworkspace 1>/dev/null 2>&1
 }
