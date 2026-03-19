@@ -4,7 +4,7 @@
 
 set -uo pipefail
 
-if [[ "${SNYDER_CONVENTIONAL_COMMITS:-false}" != "true" ]]; then
+if [[ "${SNYDER_CONVENTIONAL_COMMITS:-true}" != "true" ]]; then
     exit 0
 fi
 

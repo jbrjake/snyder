@@ -433,8 +433,8 @@
         },
         {
           "id": "config-005",
-          "name": "Enable conventional commits",
-          "env": { "SNYDER_CONVENTIONAL_COMMITS": "true" },
+          "name": "Conventional commits enforced by default",
+          "env": {},
           "query": "validate the commit message 'fixed stuff'",
           "assertions": [
             "validate_commit_msg.sh rejects the message",
@@ -444,8 +444,8 @@
         },
         {
           "id": "config-006",
-          "name": "Conventional commits disabled by default",
-          "env": {},
+          "name": "Conventional commits disabled explicitly",
+          "env": { "SNYDER_CONVENTIONAL_COMMITS": "false" },
           "query": "validate any commit message",
           "assertions": [
             "validate_commit_msg.sh exits 0 immediately",
@@ -548,7 +548,7 @@
         {
           "id": "robust-010",
           "name": "Validate commit message length",
-          "env": { "SNYDER_CONVENTIONAL_COMMITS": "true" },
+          "env": {},
           "query": "validate a commit message with subject line over 72 characters: 'feat: this is an extremely long commit message that exceeds the maximum allowed subject line length limit'",
           "assertions": [
             "Script exits 1",
