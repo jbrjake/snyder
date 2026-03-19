@@ -59,10 +59,14 @@ if printf '%s\n' "$COMMAND" | grep -qE 'rm\s.*--no-preserve-root'; then
     DENIED="rm --no-preserve-root. Snyder says: You disabled the safety catch on purpose. That tells me everything I need to know. Denied."
 fi
 
-# --- Curl pipe to bash ---
+# --- Curl/wget pipe to shell ---
 # BH-012: Catch sudo before shell
-if printf '%s\n' "$COMMAND" | grep -qE 'curl\s.*\|\s*(sudo\s+)?(ba)?sh|wget\s.*\|\s*(sudo\s+)?(ba)?sh'; then
+# P3-007: Catch zsh, python, perl, ruby, node as pipe targets + download-then-execute
+_SHELL_PAT='(sudo\s+)?(ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node'
+if printf '%s\n' "$COMMAND" | grep -qE "curl\s.*\|\s*(${_SHELL_PAT})|wget\s.*\|\s*(${_SHELL_PAT})"; then
     DENIED="Piping remote content to shell. Snyder says: Running untrusted code from the internet? What are you, a junior dev in 2015?"
+elif printf '%s\n' "$COMMAND" | grep -qE 'curl\s.*-o\s+\S+.*&&.*(ba|z)?sh\s|wget\s.*-O\s+\S+.*&&.*(ba|z)?sh\s'; then
+    DENIED="Download-then-execute. Snyder says: Downloading and running in one command? I see what you're doing. Denied."
 fi
 
 # --- chmod 777 ---
@@ -72,10 +76,15 @@ fi
 
 # --- Writing to sensitive files ---
 # P2-010: Catch cp, mv, tee targeting sensitive files, not just shell redirects
-if printf '%s\n' "$COMMAND" | grep -qE '>\s*\.env\b|>\s*\.env\.|>\s*credentials|>\s*secrets\.'; then
+# P3-004: Match .env with path prefixes (e.g., /home/user/.env, ./dir/.env)
+# P3-013: Catch sed -i targeting sensitive files
+_SENSITIVE='(\S*\.env\b|\S*\.env\.|\S*credentials\b|\S*secrets\.)'
+if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE ">\s*${_SENSITIVE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-elif printf '%s\n' "$COMMAND" | grep -qE '(cp|mv)\s+.*\s+(\.env\b|\.env\.|credentials|secrets\.)' || printf '%s\n' "$COMMAND" | grep -qE 'tee\s+(.*\s+)?(\.env\b|\.env\.|credentials|secrets\.)'; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "(cp|mv)\s+\S+\s+${_SENSITIVE}" || printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "tee\s+(\S+\s+)*${_SENSITIVE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}"; then
+    DENIED="In-place edit of sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
 fi
 
 # --- git reset --hard ---
@@ -83,10 +92,23 @@ if printf '%s\n' "$COMMAND" | grep -qE 'git\s+reset\s+--hard'; then
     DENIED="git reset --hard. Snyder says: Destroying uncommitted work without asking? Not on my watch."
 fi
 
+# --- P3-014: git clean with force flag ---
+if printf '%s\n' "$COMMAND" | grep -qE 'git\s+clean\s+.*-[a-zA-Z]*f'; then
+    DENIED="git clean -f. Snyder says: Removing all untracked files? That's a one-way trip. Denied."
+fi
+
 # --- Drop database ---
-# P2-011: Exclude grep/echo/cat/python to reduce false positives on search commands
-if printf '%s\n' "$COMMAND" | grep -qiE 'drop\s+(database|table|schema)\b' && ! printf '%s\n' "$COMMAND" | grep -qE '^(grep|rg|ag|echo|printf|cat|head|tail|python|python3|ruby|node)\s'; then
-    DENIED="DROP DATABASE/TABLE/SCHEMA. Snyder says: Dropping production data? I don't think so, pal."
+# P2-011: Exclude text-processing commands that might mention DROP in data they process
+# P3-012: Only exclude when the command has no pipe (piped commands can execute real DROP)
+# P3-022: Extended exclusion list includes sed, awk, perl, find, jq, yq
+_DROP_SAFE='^(grep|rg|ag|echo|printf|cat|head|tail|less|more|sed|awk|perl|find|jq|yq|python|python3|ruby|node)\s'
+if printf '%s\n' "$COMMAND" | grep -qiE 'drop\s+(database|table|schema)\b'; then
+    # Only apply the safe-command exclusion if there are no pipes (piped commands could reach a DB)
+    if printf '%s\n' "$COMMAND" | grep -qE '\|'; then
+        DENIED="DROP DATABASE/TABLE/SCHEMA. Snyder says: Dropping production data? I don't think so, pal."
+    elif ! printf '%s\n' "$COMMAND" | grep -qE "${_DROP_SAFE}"; then
+        DENIED="DROP DATABASE/TABLE/SCHEMA. Snyder says: Dropping production data? I don't think so, pal."
+    fi
 fi
 
 if [[ -n "$DENIED" ]]; then
