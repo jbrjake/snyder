@@ -14,11 +14,11 @@ snyder/
 ├── skills/snyder/SKILL.md        # Agent Skill (auto-invoked by Claude based on context)
 ├── commands/                     # Slash commands (/snyder:setup, /snyder:check, /snyder:ci, /snyder:harden)
 ├── hooks/hooks.json              # PostToolUse, PreToolUse, Stop, SessionStart hooks
-├── scripts/                      # 15 shell scripts invoked by hooks and commands
+├── scripts/                      # 17 shell scripts invoked by hooks and commands
 │   └── _detect.sh                # Shared language detection functions (sourced by other scripts)
 ├── references/                   # Per-language config docs + persona
 ├── assets/                       # Template configs (pre-commit, codecov, dependabot)
-├── tests/                        # 250+ shell-based tests for script verification
+├── tests/                        # 310+ shell-based tests for script verification
 │   └── run_all.sh                # Test runner
 └── evals/evals.json              # 60 eval test cases
 ```
@@ -90,7 +90,7 @@ Snyder is a character. Short, wiry, bald, dryly sarcastic. All script output and
 bash tests/run_all.sh
 ```
 
-275+ tests across 15 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
+310+ tests across 17 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
 
 ### Plugin integration
 

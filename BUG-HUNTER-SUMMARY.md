@@ -3,9 +3,9 @@
 ## Overview
 - **Total findings:** 78 (24 pass 1 + 20 pass 2 + 34 pass 3)
 - **Fixed:** 73 (all actionable items addressed)
-- **Deferred:** 5 (design-level or very low impact)
-- **Tests added:** 100 new tests across 6 new test files
-- **Final suite:** 281 tests, 15 suites, 0 failures
+- **Deferred:** 0
+- **Tests added:** 129 new tests across 8 new test files
+- **Final suite:** 310 tests, 17 suites, 0 failures
 - **Files modified:** 20
 - **Passes:** 3 audit passes, 3 fix rounds in pass 3
 
@@ -46,8 +46,8 @@ generate_ci.sh didn't respect SNYDER_STRICT_TYPES, and coverage thresholds were 
 
 | Metric | Before (pass 0) | After (pass 3) |
 |--------|-----------------|-----------------|
-| Test count | 181 | 281 |
-| Test suites | 11 | 15 |
+| Test count | 181 | 310 |
+| Test suites | 11 | 17 |
 | Scripts with fail-closed logic | 1/5 | 5/5 |
 | Scripts with dedicated tests | 10/15 | 15/15 |
 | block_dangerous.sh test cases | 35 | 82 |
@@ -72,15 +72,17 @@ generate_ci.sh didn't respect SNYDER_STRICT_TYPES, and coverage thresholds were 
 - **curl zsh/python:** `curl ... | zsh` and download-then-execute with python3/perl/ruby/node not caught. Extended pattern.
 - **CI/local divergence:** SNYDER_STRICT_TYPES ignored by generate_ci.sh. SwiftPM CI generated for Xcode-only projects.
 
-## Deferred Items
+## Previously Deferred Items (now fixed)
 
-| Item | Reason |
-|------|--------|
-| NotebookEdit not hooked | Different tool_input schema; needs investigation |
-| No PreToolUse for Write/Edit to .env | Design-level change to hook architecture |
-| Bash file creation bypasses format/lint | Known hook architecture limitation |
-| No SNYDER_QUALITY_GATE env var | Quality gate should always run by default |
-| trap clobbers EXIT | No current impact; maintenance hazard only |
+All 5 deferred items have been addressed:
+
+| Item | Fix |
+|------|-----|
+| NotebookEdit not hooked | Added to PostToolUse matcher; scripts extract notebook_path; .ipynb supported |
+| No PreToolUse for Write/Edit to .env | New block_sensitive_write.sh with PreToolUse hook on Write/Edit/MultiEdit |
+| Bash file creation bypasses format/lint | New post_bash_format.sh detects redirect patterns and formats targets |
+| No SNYDER_QUALITY_GATE env var | Added SNYDER_QUALITY_GATE=false support to quality_gate.sh |
+| trap clobbers EXIT | Replaced with additive _CLEANUP_FILES array pattern |
 
 ## Recommendations
 1. Consider adding shellcheck to CI to catch shell anti-patterns automatically
