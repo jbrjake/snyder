@@ -14,10 +14,13 @@ snyder/
 ├── skills/snyder/SKILL.md        # Agent Skill (auto-invoked by Claude based on context)
 ├── commands/                     # Slash commands (/snyder:setup, /snyder:check, /snyder:ci, /snyder:harden)
 ├── hooks/hooks.json              # PostToolUse, PreToolUse, Stop, SessionStart hooks
-├── scripts/                      # 13 shell scripts invoked by hooks and commands
+├── scripts/                      # 15 shell scripts invoked by hooks and commands
+│   └── _detect.sh                # Shared language detection functions (sourced by other scripts)
 ├── references/                   # Per-language config docs + persona
 ├── assets/                       # Template configs (pre-commit, codecov, dependabot)
-└── evals/evals.json              # 52 test cases
+├── tests/                        # 64 shell-based tests for script verification
+│   └── run_all.sh                # Test runner
+└── evals/evals.json              # 60 eval test cases
 ```
 
 ## Architecture
@@ -38,7 +41,7 @@ Three-layer defense-in-depth:
 
 ## Scripts
 
-All scripts are in `scripts/`, all executable, all use `#!/usr/bin/env bash` with `set -uo pipefail`. They gracefully degrade when tools are missing (`command -v` checks, exit 0 on missing formatter). Hooks reference them via `${CLAUDE_PLUGIN_ROOT}/scripts/`.
+All scripts are in `scripts/`, all executable, all use `#!/usr/bin/env bash` with `set -uo pipefail`. They gracefully degrade when tools are missing (`command -v` checks, exit 0 on missing formatter). Hooks reference them via `${CLAUDE_PLUGIN_ROOT}/scripts/`. Scripts share language detection via `_detect.sh` (sourced, not executed).
 
 **Hook scripts** (read JSON from stdin via `jq`):
 - `format_file.sh` — PostToolUse, reads `tool_input.file_path`, dispatches to ruff/gofumpt/rustfmt/swift-format. Always exits 0.
@@ -76,7 +79,17 @@ Snyder is a character. Short, wiry, bald, dryly sarcastic. All script output and
 
 **Adding a new command:** Create a markdown file in `commands/`. It becomes `/snyder:<filename>`. Use `${CLAUDE_PLUGIN_ROOT}` to reference plugin scripts.
 
-## Testing locally
+## Testing
+
+### Script tests
+
+```bash
+bash tests/run_all.sh
+```
+
+64 tests across 6 test files covering: block_dangerous, detect_languages, format_file, generate_ci, lint_file, and validate_commit_msg. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
+
+### Plugin integration
 
 ```bash
 claude --plugin-dir /path/to/snyder
@@ -86,4 +99,4 @@ Then try `/snyder:setup`, `/snyder:check`, `/snyder:ci`, or `/snyder:harden`.
 
 ## Evals
 
-`evals/evals.json` contains 52 test cases across 5 categories: trigger precision (does the skill activate correctly), output quality (does it produce correct configs), persona consistency (does Snyder's voice come through), configuration knobs (do env vars work), and script robustness (graceful degradation).
+`evals/evals.json` contains 60 eval test cases across 5 categories: trigger precision (does the skill activate correctly), output quality (does it produce correct configs), persona consistency (does Snyder's voice come through), configuration knobs (do env vars work), and script robustness (graceful degradation).
