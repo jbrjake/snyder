@@ -126,4 +126,20 @@ if [[ $? -eq 0 ]]; then pass "scope with hyphen accepted"; else fail "scope with
 echo "feat(my_scope): something" | "$SCRIPT" > /dev/null 2>&1
 if [[ $? -eq 0 ]]; then pass "scope with underscore accepted"; else fail "scope with underscore"; fi
 
+# Breaking change marker (BH-019)
+echo "feat!: breaking change" | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass "feat!: breaking change accepted"; else fail "feat!: breaking change"; fi
+
+echo "fix(api)!: remove endpoint" | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass "fix(api)!: scoped breaking change accepted"; else fail "fix(api)!: scoped breaking change"; fi
+
+# Boundary: exactly 72 chars (should pass) and 73 chars (should fail)
+MSG72="feat: $(printf 'x%.0s' {1..66})"  # "feat: " = 6 chars + 66 = 72
+echo "$MSG72" | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass "exactly 72 chars accepted"; else fail "exactly 72 chars should pass"; fi
+
+MSG73="feat: $(printf 'x%.0s' {1..67})"  # "feat: " = 6 chars + 67 = 73
+echo "$MSG73" | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 1 ]]; then pass "exactly 73 chars rejected"; else fail "exactly 73 chars should fail"; fi
+
 finish

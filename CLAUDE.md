@@ -18,7 +18,7 @@ snyder/
 │   └── _detect.sh                # Shared language detection functions (sourced by other scripts)
 ├── references/                   # Per-language config docs + persona
 ├── assets/                       # Template configs (pre-commit, codecov, dependabot)
-├── tests/                        # 64 shell-based tests for script verification
+├── tests/                        # 216 shell-based tests for script verification
 │   └── run_all.sh                # Test runner
 └── evals/evals.json              # 60 eval test cases
 ```
@@ -41,11 +41,13 @@ Three-layer defense-in-depth:
 
 ## Scripts
 
-All scripts are in `scripts/`, all executable, all use `#!/usr/bin/env bash` with `set -uo pipefail`. They gracefully degrade when tools are missing (`command -v` checks, exit 0 on missing formatter). Hooks reference them via `${CLAUDE_PLUGIN_ROOT}/scripts/`. Scripts share language detection via `_detect.sh` (sourced, not executed).
+All scripts are in `scripts/`, all executable (except `_detect.sh`, which is sourced), all use `#!/usr/bin/env bash` with `set -uo pipefail`. Hooks reference them via `${CLAUDE_PLUGIN_ROOT}/scripts/`. Scripts share language detection via `_detect.sh` (sourced, not executed).
+
+**Formatter hooks** (PostToolUse) degrade gracefully — exit 0 if the formatter is not installed. **Quality gate scripts** (lint, type check, test, security scan) fail closed — if a language is detected but no tool is available, they exit non-zero.
 
 **Hook scripts** (read JSON from stdin via `jq`):
-- `format_file.sh` — PostToolUse, reads `tool_input.file_path`, dispatches to ruff/gofumpt/rustfmt/swift-format. Always exits 0.
-- `lint_file.sh` — PostToolUse, same input. Returns findings via `additionalContext` JSON. Never exits 2.
+- `format_file.sh` — PostToolUse (Edit/MultiEdit/Write), reads `tool_input.file_path`, dispatches to ruff/gofumpt/rustfmt/swift-format. Always exits 0.
+- `lint_file.sh` — PostToolUse (Edit/MultiEdit/Write), same input. Returns findings via `additionalContext` JSON. Never exits 2.
 - `block_dangerous.sh` — PreToolUse, reads `tool_input.command`. Exits 2 with `permissionDecision: "deny"` for dangerous patterns.
 
 **Standalone scripts** (take project directory as `$1`, default `.`):
@@ -87,7 +89,7 @@ Snyder is a character. Short, wiry, bald, dryly sarcastic. All script output and
 bash tests/run_all.sh
 ```
 
-169 tests across 10 test files covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
+216 tests across 13 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
 
 ### Plugin integration
 

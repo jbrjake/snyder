@@ -102,7 +102,7 @@ if _has_swift_project "$PROJECT_DIR"; then
 fi
 
 # --- Output ---
-echo -e "$REPORT"
+printf '%b' "$REPORT"
 
 if [[ $FAILURES -gt 0 ]]; then
     echo ""

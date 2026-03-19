@@ -23,7 +23,7 @@ fi
 # Conventional commit pattern:
 # type(optional-scope): description
 # Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
-PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?: .{1,}'
+PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?!?: .{1,}'
 
 FIRST_LINE=$(echo "$COMMIT_MSG" | head -1)
 

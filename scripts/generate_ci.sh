@@ -30,7 +30,7 @@ if [[ ${#LANGUAGES[@]} -eq 0 ]]; then
     exit 0
 fi
 
-mkdir -p "$OUTPUT_DIR"
+mkdir -p "$OUTPUT_DIR" || { echo "Snyder: Failed to create output directory $OUTPUT_DIR"; exit 1; }
 
 # --- Header ---
 cat > "$OUTPUT_FILE" << 'HEADER'
