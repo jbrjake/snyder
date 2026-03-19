@@ -1,65 +1,90 @@
 # Bug Hunter Summary
 
 ## Overview
-- **Total findings:** 44 (24 pass 1 + 20 pass 2)
-- **Fixed:** 44 (all findings addressed)
-- **Documented/deferred:** 0
-- **Tests added:** 70 new tests across 6 new test files
-- **Final suite:** 251 tests, 15 suites, 0 failures
-- **Files modified:** 16
+- **Total findings:** 78 (24 pass 1 + 20 pass 2 + 34 pass 3)
+- **Fixed:** 73 (all actionable items addressed)
+- **Deferred:** 5 (design-level or very low impact)
+- **Tests added:** 100 new tests across 6 new test files
+- **Final suite:** 281 tests, 15 suites, 0 failures
+- **Files modified:** 20
+- **Passes:** 3 audit passes, 3 fix rounds in pass 3
 
 ## Bug Categories
 
 | Category | Count | Examples |
 |----------|-------|---------|
-| Fail-open violations | 8 | security_scan, run_tests, lint_project, type_check, check_coverage |
-| Security bypass | 5 | force-push flag combos, rm flag variants, curl sudo bash, force-with-lease+force |
-| Shell anti-patterns | 4 | $? after cmd substitution, unquoted word splitting, echo vs printf, realpath portability |
-| Doc/implementation mismatch | 5 | Stale test counts, missing MultiEdit, contradictory fail-closed docs |
-| Missing functionality | 3 | Breaking change marker, THRESHOLD validation, Go lint module context |
+| Fail-open violations | 12 | security_scan, run_tests, lint_project, type_check, check_coverage (Go/Swift/Python SKIP paths) |
+| Security bypass | 14 | jq-missing fail-open, rm quoting, .env path prefix, curl zsh/python, sed -i, git clean, force-with-lease+force |
+| Shell anti-patterns | 6 | $? after cmd substitution, echo vs printf, printf %b, python3 -c injection, bare python |
+| Doc/implementation mismatch | 10 | Stale test counts, missing MultiEdit, SKILL.md scope, golangci-lint v2, periphery tap |
+| Missing functionality | 4 | Breaking change marker, THRESHOLD validation, Go lint module context, download-then-execute |
 | Exit code semantics | 2 | quality_gate exit 1 vs 2, hardcoded check count |
-| Regression from fix | 3 | _has_python_project split bypassed gate, stale comment, CI split-brain |
-| Test coverage gaps | 7 | 5 untested scripts, tautological tests, missing failure paths |
+| Regression from fix | 5 | _has_python_project split, xcodeproj broke CI generation, --fast deprecated |
+| Test coverage gaps | 9 | quality_gate exit 2, block_dangerous new patterns, check_coverage behavior |
 | Resource management | 2 | Temp file leak, SIGPIPE in find|head |
+| Local/CI divergence | 3 | SNYDER_STRICT_TYPES ignored in CI, Go/Rust/Swift coverage not enforced in CI |
+| Detection divergence | 2 | detect_languages.sh Python manifests vs _detect.sh, /snyder:check vs quality_gate.sh |
 
 ## Systemic Patterns
 
-**Pattern 1: Fail-open is the default failure mode** (8 instances)
-Every quality gate script (lint, type-check, test, security, coverage) defaulted to exit 0 when tools were missing for a detected language. Fixed by adding `DETECTED_LANGUAGES` + `RAN_*` tracking in all 5 scripts, following the pattern from `check_secrets.sh` which got it right originally.
+**Pattern 1: Fail-open is the default failure mode** (12 instances across all 3 passes)
+Every quality gate script defaulted to exit 0 when tools were missing, when coverage couldn't be parsed, or when prerequisites were absent. Pass 3 found additional SKIP-as-fail-open paths in check_coverage.sh that survived the pass 2 fixes. The entire security gate (block_dangerous.sh) was fail-open when jq was missing.
 
-**Pattern 2: Regex-based blocking has enumerable bypasses** (5 instances)
-`block_dangerous.sh` was repeatedly found to miss flag combinations, flag orderings, and semantic bypasses (force-with-lease+force). The script provides useful defense-in-depth but cannot be relied on as the sole protection.
+**Pattern 2: Regex-based blocking has enumerable bypasses** (14 instances across all 3 passes)
+block_dangerous.sh was repeatedly found to miss quoting, path prefixes, shell variants, and two-step execution patterns. Each pass found new bypass vectors. The script provides useful defense-in-depth but is fundamentally limited by regex pattern matching.
 
-**Pattern 3: Shell portability assumptions** (3 instances)
-`realpath --relative-to` (GNU-only), `echo -e` (POSIX-undefined), unquoted word splitting — all fragile on macOS, the primary platform for Claude Code users.
+**Pattern 3: Fixes create downstream regressions** (5 instances)
+P2-013 (xcodeproj detection) broke CI generation. P3-018 (--fast flag) added a deprecated feature. P3-019 (detect divergence fix) required test updates. Each pass's fixes were the next pass's bugs.
+
+**Pattern 4: Documentation drift follows code changes** (10 instances in pass 3)
+Two passes of code fixes without corresponding doc updates created SKILL.md/CLAUDE.md/reference inconsistencies.
+
+**Pattern 5: Local/CI divergence from configuration gaps** (3 instances)
+generate_ci.sh didn't respect SNYDER_STRICT_TYPES, and coverage thresholds were only enforced in CI for Python.
 
 ## Before/After Metrics
 
-| Metric | Before | After |
-|--------|--------|-------|
-| Test count | 181 | 251 |
-| Test suites | 11 | 16 |
+| Metric | Before (pass 0) | After (pass 3) |
+|--------|-----------------|-----------------|
+| Test count | 181 | 281 |
+| Test suites | 11 | 15 |
 | Scripts with fail-closed logic | 1/5 | 5/5 |
 | Scripts with dedicated tests | 10/15 | 15/15 |
-| block_dangerous.sh test cases | 35 | 45 |
+| block_dangerous.sh test cases | 35 | 82 |
+| block_dangerous.sh blocked patterns | 7 | 12 |
 | quality_gate.sh exit code on fail | 1 (advisory) | 2 (blocking) |
+| quality_gate.sh failure path tested | No | Yes |
 | Commit msg breaking change support | No | Yes |
 | macOS-portable relative paths | No | Yes |
+| generate_ci.sh respects SNYDER_STRICT_TYPES | No | Yes |
+| Xcode-only projects get valid CI | No | Skipped with message |
+| jq-missing handled in PreToolUse hook | No | Exit 2 (fail-closed) |
 
-## Previously Deferred Items (now fixed)
+## Pass 3 Highlights
 
-All 6 deferred items have been addressed:
+### CRITICAL fixes
+- **jq fail-closed:** block_dangerous.sh silently disabled ALL security protections when jq was missing (exit 0 on empty command). Now exits 2.
+- **rm quoting bypass:** `rm -rf "/"` and `rm -rf '/'` bypassed the recursive delete check. Now strips quotes before target matching.
 
-| ID | Fix |
-|----|-----|
-| P2-008 | rm path traversal (`../../..`) now blocked via `\.\.(/\.\.)*` pattern |
-| P2-009 | `--no-preserve-root` detected as independently dangerous |
-| P2-010 | `cp`/`mv`/`tee` targeting `.env`/`credentials`/`secrets` now blocked |
-| P2-011 | DROP false positives reduced by excluding `grep`/`echo`/`cat`/`python` prefixes |
-| P2-013 | `_has_swift_project` now detects `.xcodeproj` and `.xcworkspace` directories |
-| P2-020 | Fail-closed tests added for Python, Go, and Rust coverage tool absence |
+### HIGH fixes
+- **Command injection:** lint_file.sh interpolated file paths into python3 -c, enabling code injection via single quotes. Replaced with pure bash.
+- **.env path bypass:** `cp malicious.txt /home/user/.env` bypassed sensitive file protection. Now matches `.env` anywhere in path.
+- **curl zsh/python:** `curl ... | zsh` and download-then-execute with python3/perl/ruby/node not caught. Extended pattern.
+- **CI/local divergence:** SNYDER_STRICT_TYPES ignored by generate_ci.sh. SwiftPM CI generated for Xcode-only projects.
+
+## Deferred Items
+
+| Item | Reason |
+|------|--------|
+| NotebookEdit not hooked | Different tool_input schema; needs investigation |
+| No PreToolUse for Write/Edit to .env | Design-level change to hook architecture |
+| Bash file creation bypasses format/lint | Known hook architecture limitation |
+| No SNYDER_QUALITY_GATE env var | Quality gate should always run by default |
+| trap clobbers EXIT | No current impact; maintenance hazard only |
 
 ## Recommendations
 1. Consider adding shellcheck to CI to catch shell anti-patterns automatically
-2. The fail-closed pattern (DETECTED_LANGUAGES + RAN_SOMETHING) should be extracted into a shared helper to avoid the copy-paste across 5 scripts
-3. block_dangerous.sh would benefit from a fundamentally different approach (AST parsing instead of regex) for higher-confidence blocking
+2. The fail-closed pattern should be extracted into a shared helper
+3. block_dangerous.sh would benefit from AST parsing instead of regex
+4. Run doc audit after every code change batch
+5. Consider a PreToolUse hook for Write/Edit targeting .env files
