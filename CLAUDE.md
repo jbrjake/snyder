@@ -18,7 +18,7 @@ snyder/
 │   └── _detect.sh                # Shared language detection functions (sourced by other scripts)
 ├── references/                   # Per-language config docs + persona
 ├── assets/                       # Template configs (pre-commit, codecov, dependabot)
-├── tests/                        # 230+ shell-based tests for script verification
+├── tests/                        # 250+ shell-based tests for script verification
 │   └── run_all.sh                # Test runner
 └── evals/evals.json              # 60 eval test cases
 ```
@@ -89,7 +89,7 @@ Snyder is a character. Short, wiry, bald, dryly sarcastic. All script output and
 bash tests/run_all.sh
 ```
 
-230+ tests across 15 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
+250+ tests across 15 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
 
 ### Plugin integration
 
