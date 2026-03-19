@@ -45,13 +45,13 @@ GO_DIR="$TEST_TMPDIR/go_project"
 mkdir -p "$GO_DIR"
 echo 'module example.com/test' > "$GO_DIR/go.mod"
 OUTPUT=$("$SCRIPT" "$GO_DIR" 2>&1)
-echo "$OUTPUT" | assert_contains "detects Go from go.mod" "go"
+echo "$OUTPUT" | assert_contains "detects Go from go.mod" '"go"'
 
 GO_DIR2="$TEST_TMPDIR/go_project2"
 mkdir -p "$GO_DIR2"
 touch "$GO_DIR2/main.go"
 OUTPUT=$("$SCRIPT" "$GO_DIR2" 2>&1)
-echo "$OUTPUT" | assert_contains "detects Go from .go file (no go.mod)" "go"
+echo "$OUTPUT" | assert_contains "detects Go from .go file (no go.mod)" '"go"'
 
 # --- Rust detection ---
 
@@ -99,7 +99,7 @@ echo 'module example.com/test' > "$MULTI_DIR/go.mod"
 touch "$MULTI_DIR/src/main.go"
 OUTPUT=$("$SCRIPT" "$MULTI_DIR" 2>&1)
 echo "$OUTPUT" | assert_contains "multi-lang detects Python" "python"
-echo "$OUTPUT" | assert_contains "multi-lang detects Go" "go"
+echo "$OUTPUT" | assert_contains "multi-lang detects Go" '"go"'
 
 # --- JSON output ---
 

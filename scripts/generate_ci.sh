@@ -58,6 +58,11 @@ HEADER
 # --- Python jobs ---
 if [[ " ${LANGUAGES[*]} " =~ " python " ]]; then
 COV_THRESHOLD="${SNYDER_COVERAGE_THRESHOLD:-80}"
+# Validate threshold is an integer
+if ! [[ "$COV_THRESHOLD" =~ ^[0-9]+$ ]]; then
+    echo "Snyder: SNYDER_COVERAGE_THRESHOLD must be an integer. Got: '$COV_THRESHOLD'. Using 80."
+    COV_THRESHOLD=80
+fi
 cat >> "$OUTPUT_FILE" << 'PYTHON'
   python-format:
     runs-on: ubuntu-latest
@@ -115,7 +120,8 @@ cat >> "$OUTPUT_FILE" << 'PYTHON'
 
 PYTHON
 # Replace placeholder with actual threshold (can't expand vars in single-quoted heredoc)
-sed -i '' "s/COV_THRESHOLD_PLACEHOLDER/${COV_THRESHOLD}/" "$OUTPUT_FILE"
+# Use perl for portability (sed -i '' is BSD-only, sed -i is GNU-only)
+perl -pi -e "s/COV_THRESHOLD_PLACEHOLDER/${COV_THRESHOLD}/g" "$OUTPUT_FILE"
 fi
 
 # --- Go jobs ---

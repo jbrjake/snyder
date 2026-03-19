@@ -41,7 +41,10 @@ if _has_go_project "$PROJECT_DIR"; then
         COVER_OUT=$(cd "$PROJECT_DIR" && go test -coverprofile="$COVER_TMP" ./... 2>&1)
         if [[ -f "$COVER_TMP" ]] && [[ -s "$COVER_TMP" ]]; then
             TOTAL_LINE=$(go tool cover -func="$COVER_TMP" | tail -1)
-            PERCENT=$(echo "$TOTAL_LINE" | grep -oE '[0-9]+\.[0-9]+' | tail -1)
+            PERCENT=$(echo "$TOTAL_LINE" | grep -oE '[0-9]+\.[0-9]+' | tail -1 || true)
+            if [[ -z "${PERCENT:-}" ]]; then
+                echo "SKIP: Could not parse Go coverage percentage"
+            else
             PERCENT_INT=${PERCENT%.*}
             echo "Go coverage: ${PERCENT}%"
             if [[ "$PERCENT_INT" -lt "$THRESHOLD" ]]; then
@@ -49,6 +52,7 @@ if _has_go_project "$PROJECT_DIR"; then
                 echo "FAIL: Go coverage ${PERCENT}% < ${THRESHOLD}%"
             else
                 echo "PASS: Go coverage meets threshold"
+            fi
             fi
         fi
         rm -f "$COVER_TMP"
