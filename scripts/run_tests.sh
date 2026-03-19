@@ -17,7 +17,8 @@ if _has_python_project "$PROJECT_DIR"; then
         echo "=== Python: pytest ==="
         RAN_SOMETHING=true
         PYTEST_ARGS=("$PROJECT_DIR")
-        if command -v coverage &>/dev/null || python -c "import pytest_cov" 2>/dev/null; then
+        # P3-009: Use python3, not python (bare python missing on modern macOS/Linux)
+        if command -v coverage &>/dev/null || python3 -c "import pytest_cov" 2>/dev/null; then
             PYTEST_ARGS=("--cov=$PROJECT_DIR" "${PYTEST_ARGS[@]}")
         fi
         if ! pytest "${PYTEST_ARGS[@]}" 2>&1; then
@@ -29,7 +30,8 @@ if _has_python_project "$PROJECT_DIR"; then
     elif [[ -f "$PROJECT_DIR/manage.py" ]]; then
         echo "=== Python: Django test runner ==="
         RAN_SOMETHING=true
-        if ! (cd "$PROJECT_DIR" && python manage.py test 2>&1); then
+        # P3-009: Use python3, not python
+        if ! (cd "$PROJECT_DIR" && python3 manage.py test 2>&1); then
             FAILURES=$((FAILURES + 1))
             echo "FAIL: Django tests failed"
         else

@@ -57,7 +57,9 @@ if _has_go_project "$PROJECT_DIR"; then
             TOTAL_LINE=$(go tool cover -func="$COVER_TMP" | tail -1)
             PERCENT=$(echo "$TOTAL_LINE" | grep -oE '[0-9]+\.[0-9]+' | tail -1 || true)
             if [[ -z "${PERCENT:-}" ]]; then
-                echo "SKIP: Could not parse Go coverage percentage"
+                # P3-010: Fail-closed — unparseable coverage is a failure, not a skip
+                echo "FAIL: Could not parse Go coverage percentage"
+                FAILURES=$((FAILURES + 1))
             else
             PERCENT_INT=${PERCENT%.*}
             echo "Go coverage: ${PERCENT}%"
@@ -105,7 +107,6 @@ fi
 if _has_swift_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v swift &>/dev/null; then
-        RAN_COVERAGE=true
         echo "=== Swift: coverage ==="
         if (cd "$PROJECT_DIR" && swift test --enable-code-coverage 2>&1); then
             BIN_PATH=$(cd "$PROJECT_DIR" && swift build --show-bin-path 2>/dev/null)
@@ -119,6 +120,8 @@ if _has_swift_project "$PROJECT_DIR"; then
                         echo "$COV_OUTPUT"
                         PERCENT=$(echo "$COV_OUTPUT" | tail -1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
                         if [[ -n "$PERCENT" ]]; then
+                            # P3-025: Set RAN_COVERAGE only after successful parsing
+                            RAN_COVERAGE=true
                             PERCENT_INT=${PERCENT%.*}
                             echo "Swift coverage: ${PERCENT}%"
                             if [[ "$PERCENT_INT" -lt "$THRESHOLD" ]]; then
@@ -128,16 +131,24 @@ if _has_swift_project "$PROJECT_DIR"; then
                                 echo "PASS: Swift coverage meets threshold"
                             fi
                         else
-                            echo "SKIP: Could not parse Swift coverage percentage"
+                            # P3-010: Fail-closed — unparseable coverage is a failure
+                            echo "FAIL: Could not parse Swift coverage percentage"
+                            FAILURES=$((FAILURES + 1))
                         fi
                     else
-                        echo "SKIP: llvm-cov produced no output"
+                        # P3-010: Fail-closed — empty coverage output is a failure
+                        echo "FAIL: llvm-cov produced no output"
+                        FAILURES=$((FAILURES + 1))
                     fi
                 else
-                    echo "SKIP: Could not find test binary for Swift coverage"
+                    # P3-010: Fail-closed — missing test binary is a failure
+                    echo "FAIL: Could not find test binary for Swift coverage"
+                    FAILURES=$((FAILURES + 1))
                 fi
             else
-                echo "SKIP: Could not find profdata or bin path for Swift coverage"
+                # P3-010: Fail-closed — missing profdata is a failure
+                echo "FAIL: Could not find profdata or bin path for Swift coverage"
+                FAILURES=$((FAILURES + 1))
             fi
         else
             FAILURES=$((FAILURES + 1))

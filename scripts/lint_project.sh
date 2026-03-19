@@ -12,8 +12,9 @@ DETECTED_LANGUAGES=0
 RAN_LINTER=false
 REPORT=""
 
+# P3-011: Use real newlines instead of \n to avoid printf %b corrupting backslashes
 report() {
-    REPORT="${REPORT}$1\n"
+    REPORT="${REPORT}${1}"$'\n'
 }
 
 # --- Python ---
@@ -112,7 +113,8 @@ if _has_swift_project "$PROJECT_DIR"; then
 fi
 
 # --- Output ---
-printf '%b' "$REPORT"
+# P3-011: Use %s not %b to avoid interpreting backslash sequences in lint output
+printf '%s' "$REPORT"
 
 if [[ $FAILURES -gt 0 ]]; then
     echo ""
