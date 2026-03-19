@@ -13,14 +13,15 @@
 # to avoid SIGPIPE errors under `set -o pipefail`.
 
 # --- Python ---
-# Python tools (ruff, mypy, pytest) can work on loose .py files without a manifest.
-# So _has_python_files and _has_python_project are the same check.
+# Python tools (ruff, mypy, pytest) work on loose .py files without a manifest,
+# unlike Go/Rust/Swift where a build manifest is required for tools to function.
+# Therefore _has_python_project is equivalent to _has_python_files.
 _has_python_files() {
     [[ -n "$(find "${1:-.}" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" -not -path "*/__pycache__/*" -print -quit 2>/dev/null)" ]]
 }
 
 _has_python_project() {
-    [[ -f "${1:-.}/pyproject.toml" ]] || [[ -f "${1:-.}/setup.py" ]] || [[ -f "${1:-.}/setup.cfg" ]] || [[ -n "$(ls "${1:-.}"/requirements*.txt 2>/dev/null)" ]] || [[ -f "${1:-.}/Pipfile" ]]
+    _has_python_files "$@"
 }
 
 # --- Go ---

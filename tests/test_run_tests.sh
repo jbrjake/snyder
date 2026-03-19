@@ -23,10 +23,9 @@ echo "$OUTPUT" | assert_contains "empty dir has persona" "Snyder"
 echo ""
 echo "Fail closed:"
 
-# Python project but no pytest (strip PATH) — needs project marker
+# Python project but no pytest (strip PATH)
 mkdir -p "$TEST_TMPDIR/py_proj"
 echo "x = 1" > "$TEST_TMPDIR/py_proj/main.py"
-touch "$TEST_TMPDIR/py_proj/pyproject.toml"
 
 OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/py_proj" 2>&1)
 EXIT=$?

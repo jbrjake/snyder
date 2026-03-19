@@ -12,7 +12,7 @@ OUTPUT_FILE="$OUTPUT_DIR/ci.yml"
 
 # Detect languages using shared library
 LANGUAGES=()
-if _has_python_files "$PROJECT_DIR"; then
+if _has_python_project "$PROJECT_DIR"; then
     LANGUAGES+=("python")
 fi
 if _has_go_project "$PROJECT_DIR"; then
