@@ -150,6 +150,66 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks --force-with-lease --force (force wins
 EXIT=$(run_block_exit "git push --force --force-with-lease origin main")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks --force --force-with-lease (force wins)"; else fail "blocks --force --force-with-lease" "exit $EXIT"; fi
 
+# --- P2-008: Path traversal ---
+
+echo ""
+echo "Path traversal (P2-008):"
+
+EXIT=$(run_block_exit "rm -rf ..")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -rf .."; else fail "blocks rm -rf .." "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "rm -rf ../../..")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -rf ../../.."; else fail "blocks rm -rf ../../.." "exit $EXIT"; fi
+
+# --- P2-009: --no-preserve-root ---
+
+echo ""
+echo "No preserve root (P2-009):"
+
+EXIT=$(run_block_exit "rm -rf --no-preserve-root /")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -rf --no-preserve-root /"; else fail "blocks rm -rf --no-preserve-root /" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "rm --no-preserve-root -rf /")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm --no-preserve-root -rf /"; else fail "blocks rm --no-preserve-root -rf /" "exit $EXIT"; fi
+
+# --- P2-010: Sensitive file writes via cp/mv/tee ---
+
+echo ""
+echo "Sensitive file writes (P2-010):"
+
+EXIT=$(run_block_exit "cp malicious.txt .env")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks cp to .env"; else fail "blocks cp to .env" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "mv malicious.txt .env")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks mv to .env"; else fail "blocks mv to .env" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "tee .env")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks tee .env"; else fail "blocks tee .env" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "cp secrets.bak credentials")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks cp to credentials"; else fail "blocks cp to credentials" "exit $EXIT"; fi
+
+# --- P2-011: DROP false positive reduction ---
+
+echo ""
+echo "DROP false positives (P2-011):"
+
+EXIT=$(run_block_exit "grep 'DROP TABLE' migration.sql")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows grep for DROP TABLE"; else fail "allows grep for DROP TABLE" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "echo 'DROP TABLE users'")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows echo DROP TABLE"; else fail "allows echo DROP TABLE" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "cat migration.sql")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows cat (no DROP)"; else fail "allows cat (no DROP)" "exit $EXIT"; fi
+
+# But real DROP commands should still be blocked
+EXIT=$(run_block_exit "psql -c 'DROP TABLE users'")
+if [[ "$EXIT" -eq 2 ]]; then pass "still blocks psql DROP TABLE"; else fail "still blocks psql DROP TABLE" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "mysql -e 'DROP DATABASE mydb'")
+if [[ "$EXIT" -eq 2 ]]; then pass "still blocks mysql DROP DATABASE"; else fail "still blocks mysql DROP DATABASE" "exit $EXIT"; fi
+
 # --- Should ALLOW (exit 0) ---
 
 echo ""
