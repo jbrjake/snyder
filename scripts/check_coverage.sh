@@ -19,6 +19,15 @@ FAILURES=0
 DETECTED_LANGUAGES=0
 RAN_COVERAGE=false
 
+# Additive cleanup: avoids trap clobbering when multiple temp files exist
+_CLEANUP_FILES=()
+_cleanup() {
+    for f in "${_CLEANUP_FILES[@]}"; do
+        rm -f "$f"
+    done
+}
+trap _cleanup EXIT
+
 # --- Python ---
 if _has_python_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
@@ -49,7 +58,7 @@ if _has_go_project "$PROJECT_DIR"; then
         RAN_COVERAGE=true
         echo "=== Go: coverage ==="
         COVER_TMP=$(mktemp "${TMPDIR:-/tmp}/snyder_cover.XXXXXX.out")
-        trap 'rm -f "$COVER_TMP"' EXIT
+        _CLEANUP_FILES+=("$COVER_TMP")
         if ! COVER_OUT=$(cd "$PROJECT_DIR" && go test -coverprofile="$COVER_TMP" ./... 2>&1); then
             echo "$COVER_OUT"
             FAILURES=$((FAILURES + 1))
