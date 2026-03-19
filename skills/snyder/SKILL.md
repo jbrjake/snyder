@@ -135,8 +135,8 @@ For multi-language projects, apply ALL relevant configs.
 
 The plugin's `hooks/hooks.json` installs these automatically. You do not need to configure them manually.
 
-- **PostToolUse: format** — After every Edit/MultiEdit/Write, reformats the file with the canonical formatter. Invisible. Automatic.
-- **PostToolUse: lint** — After every Edit/MultiEdit/Write, lints the file and injects findings via `additionalContext` so you self-correct in the same turn.
+- **PostToolUse: format** — After every Edit/MultiEdit/Write/NotebookEdit, reformats the file with the canonical formatter. Invisible. Automatic.
+- **PostToolUse: lint** — After every Edit/MultiEdit/Write/NotebookEdit, lints the file and injects findings via `additionalContext` so you self-correct in the same turn.
 - **PreToolUse: block dangerous** — Inspects every bash command. Denies `git push --force`, broad `rm -rf`, `curl | bash`/`zsh`/`python`, writes to `.env`/secrets (including via paths, `sed -i`, `cp`, `mv`), `chmod -R 777`, `git reset --hard`, `git clean -f`, and `DROP TABLE/DATABASE/SCHEMA`.
 - **Stop: quality gate** — Before task completion, runs lint suite, type checker, and test runner (security scanning and coverage are checked separately via `/snyder:check` or CI). Blocks completion if anything fails.
 - **SessionStart: context injection** — Detects languages and available tools at session start.

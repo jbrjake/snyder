@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # lint_file.sh — Lint a single file and return findings as additionalContext
-# Called by PostToolUse hook after Edit|MultiEdit|Write
+# Called by PostToolUse hook after Edit|MultiEdit|Write|NotebookEdit
 # Returns lint findings via stdout JSON so Claude sees them in the same turn
 # Does NOT use exit code 2 — findings inform, they don't block
 
@@ -13,7 +13,8 @@ fi
 
 # Read file path from stdin JSON
 INPUT=$(cat)
-FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // .tool_input.filePath // empty' 2>/dev/null)
+# NotebookEdit uses notebook_path instead of file_path
+FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // .tool_input.filePath // .tool_input.notebook_path // .tool_input.notebookPath // empty' 2>/dev/null)
 
 if [[ -z "${FILE_PATH:-}" ]]; then
     exit 0
@@ -27,7 +28,7 @@ EXT="${FILE_PATH##*.}"
 FINDINGS=""
 
 case "$EXT" in
-    py)
+    py|ipynb)
         if command -v ruff &>/dev/null; then
             FINDINGS=$(ruff check --output-format=text "$FILE_PATH" 2>/dev/null || true)
         fi
