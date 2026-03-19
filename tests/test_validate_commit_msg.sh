@@ -109,4 +109,21 @@ echo "Input modes:"
 "$SCRIPT" "feat: via argument" > /dev/null 2>&1
 if [[ $? -eq 0 ]]; then pass "accepts message as \$1 argument"; else fail "accepts message as argument"; fi
 
+# --- Edge cases ---
+
+echo ""
+echo "Edge cases:"
+
+# Multi-line body (only first line matters)
+printf "feat: short subject\n\nThis is a longer body with details." | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass "multi-line body accepted"; else fail "multi-line body"; fi
+
+# Scope with hyphen
+echo "fix(my-scope): something" | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass "scope with hyphen accepted"; else fail "scope with hyphen"; fi
+
+# Scope with underscore
+echo "feat(my_scope): something" | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass "scope with underscore accepted"; else fail "scope with underscore"; fi
+
 finish

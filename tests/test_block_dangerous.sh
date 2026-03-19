@@ -93,6 +93,14 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks chained git push --force"; else fail "
 EXIT=$(run_block_exit "echo ok && chmod 777 /tmp")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks chained chmod 777"; else fail "blocks chained chmod 777" "exit $EXIT"; fi
 
+# --- Allowed but similar patterns ---
+
+echo ""
+echo "Allowed (similar but safe):"
+
+EXIT=$(run_block_exit "git push --force-with-lease origin main")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows git push --force-with-lease"; else fail "allows --force-with-lease" "exit $EXIT"; fi
+
 # --- Should ALLOW (exit 0) ---
 
 echo ""

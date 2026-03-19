@@ -113,4 +113,17 @@ mkdir -p "$EX4/.build/debug"
 touch "$EX4/.build/debug/App.swift"
 if ! _has_swift_files "$EX4"; then pass "excludes .build/ from Swift detection"; else fail "excludes .build/ from Swift detection"; fi
 
+# --- Maxdepth boundary ---
+
+echo ""
+echo "Maxdepth boundary:"
+
+DEEP="$TEST_TMPDIR/deep"
+mkdir -p "$DEEP/a/b/c/d"
+touch "$DEEP/a/b/c/d/deep.py"
+if ! _has_python_files "$DEEP"; then pass "ignores .py at depth 4 (maxdepth 3)"; else fail "should not detect .py at depth 4"; fi
+
+touch "$DEEP/a/b/ok.py"
+if _has_python_files "$DEEP"; then pass "detects .py at depth 3"; else fail "should detect .py at depth 3"; fi
+
 finish

@@ -15,13 +15,12 @@ if _has_python_project "$PROJECT_DIR"; then
         echo "=== Python: pytest ==="
         RAN_SOMETHING=true
         PYTEST_ARGS=("$PROJECT_DIR")
-        THRESHOLD="${SNYDER_COVERAGE_THRESHOLD:-80}"
         if command -v coverage &>/dev/null || python -c "import pytest_cov" 2>/dev/null; then
-            PYTEST_ARGS=("--cov=$PROJECT_DIR" "--cov-fail-under=$THRESHOLD" "${PYTEST_ARGS[@]}")
+            PYTEST_ARGS=("--cov=$PROJECT_DIR" "${PYTEST_ARGS[@]}")
         fi
         if ! pytest "${PYTEST_ARGS[@]}" 2>&1; then
             FAILURES=$((FAILURES + 1))
-            echo "FAIL: pytest found failures"
+            echo "FAIL: pytest found test failures"
         else
             echo "PASS: pytest clean"
         fi

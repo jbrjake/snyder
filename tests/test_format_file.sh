@@ -79,4 +79,21 @@ echo '{"tool_input": {"filePath": "'"$TEST_TMPDIR/camel.py"'"}}' | "$SCRIPT" > /
 EXIT=$?
 if [[ "$EXIT" -eq 0 ]]; then pass "reads filePath (camelCase) variant"; else fail "reads filePath variant" "exit $EXIT"; fi
 
+# --- Non-Python extensions (exit 0 even without formatters) ---
+
+echo ""
+echo "Other extensions:"
+
+touch "$TEST_TMPDIR/main.go"
+run_format_hook "$TEST_TMPDIR/main.go" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass ".go file exits 0"; else fail ".go file exits 0"; fi
+
+touch "$TEST_TMPDIR/lib.rs"
+run_format_hook "$TEST_TMPDIR/lib.rs" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass ".rs file exits 0"; else fail ".rs file exits 0"; fi
+
+touch "$TEST_TMPDIR/App.swift"
+run_format_hook "$TEST_TMPDIR/App.swift" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass ".swift file exits 0"; else fail ".swift file exits 0"; fi
+
 finish

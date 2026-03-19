@@ -15,8 +15,8 @@ fi
 
 DENIED=""
 
-# --- Force push ---
-if echo "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-f\b'; then
+# --- Force push (but allow --force-with-lease which is the safe alternative) ---
+if echo "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-f\b' && ! echo "$COMMAND" | grep -qE '\-\-force-with-lease'; then
     DENIED="git push --force. Snyder says: Force push is how history gets rewritten. I don't allow it."
 fi
 
