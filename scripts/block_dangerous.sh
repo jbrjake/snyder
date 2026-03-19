@@ -17,8 +17,14 @@ DENIED=""
 
 # --- Force push (but allow --force-with-lease which is the safe alternative) ---
 # BH-009: Catch combined short flags like -fu, -uf
-if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-[a-zA-Z]*f' && ! printf '%s\n' "$COMMAND" | grep -qE '\-\-force-with-lease'; then
-    DENIED="git push --force. Snyder says: Force push is how history gets rewritten. I don't allow it."
+# P2-007: Block when both --force and --force-with-lease are present (--force wins in git)
+if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-[a-zA-Z]*f'; then
+    # Only allow if --force-with-lease is present AND standalone --force is NOT
+    if printf '%s\n' "$COMMAND" | grep -qE '\-\-force-with-lease' && ! printf '%s\n' "$COMMAND" | grep -qE '\-\-force(\s|$)'; then
+        : # Safe: --force-with-lease without --force
+    else
+        DENIED="git push --force. Snyder says: Force push is how history gets rewritten. I don't allow it."
+    fi
 fi
 
 # --- Broad recursive deletes ---
