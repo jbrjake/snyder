@@ -7,7 +7,7 @@
 set -uo pipefail
 
 INPUT=$(cat)
-COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
+COMMAND=$(printf '%s\n' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 
 if [[ -z "$COMMAND" ]]; then
     exit 0
@@ -16,38 +16,46 @@ fi
 DENIED=""
 
 # --- Force push (but allow --force-with-lease which is the safe alternative) ---
-if echo "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-f\b' && ! echo "$COMMAND" | grep -qE '\-\-force-with-lease'; then
+# BH-009: Catch combined short flags like -fu, -uf
+if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-[a-zA-Z]*f' && ! printf '%s\n' "$COMMAND" | grep -qE '\-\-force-with-lease'; then
     DENIED="git push --force. Snyder says: Force push is how history gets rewritten. I don't allow it."
 fi
 
 # --- Broad recursive deletes ---
-# Catches: rm -rf /, rm -rf /*, rm -rf ~, rm -rf ., rm -rf *, rm -fr variants
-if echo "$COMMAND" | grep -qE 'rm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)[a-z]*\s+(/(\s|$|\*)|\*(\s|$)|\.(\s|$)|~(\s|$))'; then
+# BH-010: Catch separate flags (rm -r -f /) and long-form (rm --recursive --force /)
+if printf '%s\n' "$COMMAND" | grep -qE 'rm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)[a-z]*\s+(/(\s|$|\*)|\*(\s|$)|\.(\s|$)|~(\s|$))'; then
+    DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
+elif printf '%s\n' "$COMMAND" | grep -qE 'rm\s+(-r\s+-f|-f\s+-r)\s+(/(\s|$|\*)|\*(\s|$)|\.(\s|$)|~(\s|$))'; then
+    DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
+elif printf '%s\n' "$COMMAND" | grep -qE 'rm\s+--recursive\s+--force\s+(/(\s|$|\*)|\*(\s|$)|\.(\s|$)|~(\s|$))'; then
+    DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
+elif printf '%s\n' "$COMMAND" | grep -qE 'rm\s+--force\s+--recursive\s+(/(\s|$|\*)|\*(\s|$)|\.(\s|$)|~(\s|$))'; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
 fi
 
 # --- Curl pipe to bash ---
-if echo "$COMMAND" | grep -qE 'curl\s.*\|\s*(ba)?sh|wget\s.*\|\s*(ba)?sh'; then
+# BH-012: Catch sudo before shell
+if printf '%s\n' "$COMMAND" | grep -qE 'curl\s.*\|\s*(sudo\s+)?(ba)?sh|wget\s.*\|\s*(sudo\s+)?(ba)?sh'; then
     DENIED="Piping remote content to shell. Snyder says: Running untrusted code from the internet? What are you, a junior dev in 2015?"
 fi
 
 # --- chmod 777 ---
-if echo "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?777'; then
+if printf '%s\n' "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?777'; then
     DENIED="chmod 777. Snyder says: World-writable permissions. Might as well leave the front door open with a sign that says 'rob me'."
 fi
 
 # --- Writing to sensitive files ---
-if echo "$COMMAND" | grep -qE '>\s*\.env\b|>\s*\.env\.|>\s*credentials|>\s*secrets\.'; then
+if printf '%s\n' "$COMMAND" | grep -qE '>\s*\.env\b|>\s*\.env\.|>\s*credentials|>\s*secrets\.'; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
 fi
 
 # --- git reset --hard ---
-if echo "$COMMAND" | grep -qE 'git\s+reset\s+--hard'; then
+if printf '%s\n' "$COMMAND" | grep -qE 'git\s+reset\s+--hard'; then
     DENIED="git reset --hard. Snyder says: Destroying uncommitted work without asking? Not on my watch."
 fi
 
 # --- Drop database ---
-if echo "$COMMAND" | grep -qiE 'drop\s+(database|table|schema)\b'; then
+if printf '%s\n' "$COMMAND" | grep -qiE 'drop\s+(database|table|schema)\b'; then
     DENIED="DROP DATABASE/TABLE/SCHEMA. Snyder says: Dropping production data? I don't think so, pal."
 fi
 
