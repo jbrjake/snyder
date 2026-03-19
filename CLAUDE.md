@@ -68,6 +68,7 @@ All env vars default to "hard mode" (everything on, strictest settings):
 | `SNYDER_SECURITY_SCAN` | `true` | `false` skips security scanners |
 | `SNYDER_STRICT_TYPES` | `true` | `false` drops `--strict` from type checkers |
 | `SNYDER_CONVENTIONAL_COMMITS` | `true` | `false` disables commit message validation |
+| `SNYDER_QUALITY_GATE` | `true` | `false` disables the Stop hook quality gate |
 
 ## The Persona
 

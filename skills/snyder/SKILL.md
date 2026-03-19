@@ -153,6 +153,7 @@ The skill exposes these knobs via environment variables. Defaults are "hard mode
 | `SNYDER_SECURITY_SCAN` | `true` | Include security scanning in CI |
 | `SNYDER_STRICT_TYPES` | `true` | Use strict mode for type checkers |
 | `SNYDER_CONVENTIONAL_COMMITS` | `true` | Enforce conventional commit format |
+| `SNYDER_QUALITY_GATE` | `true` | Run quality gate on Stop hook |
 
 ## What NOT To Do
 

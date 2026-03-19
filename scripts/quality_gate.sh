@@ -6,6 +6,12 @@
 
 set -uo pipefail
 
+# SNYDER_QUALITY_GATE: set to "false" to disable the Stop hook quality gate
+if [[ "${SNYDER_QUALITY_GATE:-true}" != "true" ]]; then
+    echo "Snyder quality gate disabled (SNYDER_QUALITY_GATE=false). You're on your own."
+    exit 0
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GATE_FAILURES=0
 GATE_TOTAL=0

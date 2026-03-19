@@ -75,4 +75,15 @@ echo "$OUTPUT" | assert_contains "failure message mentions failed checks" "faile
 # Verify the gate ran all checks even though one failed
 echo "$OUTPUT" | assert_contains "gate still runs all checks on failure" "gate verdict"
 
+# --- SNYDER_QUALITY_GATE env var ---
+
+echo ""
+echo "Quality gate disable:"
+
+OUTPUT=$(SNYDER_QUALITY_GATE=false "$SCRIPT" "$FAIL_DIR" 2>&1)
+EXIT=$?
+if [[ "$EXIT" -eq 0 ]]; then pass "SNYDER_QUALITY_GATE=false exits 0"; else fail "SNYDER_QUALITY_GATE=false exits 0" "exit $EXIT"; fi
+echo "$OUTPUT" | assert_contains "disabled message present" "disabled"
+echo "$OUTPUT" | assert_not_contains "does not run quality gate" "Quality Gate"
+
 finish
