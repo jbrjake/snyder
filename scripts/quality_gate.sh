@@ -8,11 +8,13 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GATE_FAILURES=0
+GATE_TOTAL=0
 
 echo "=== Snyder Quality Gate ==="
 echo ""
 
 # Run lint
+GATE_TOTAL=$((GATE_TOTAL + 1))
 "$SCRIPT_DIR/lint_project.sh" "$@"
 LINT_EXIT=$?
 if [[ $LINT_EXIT -ne 0 ]]; then
@@ -21,6 +23,7 @@ fi
 echo ""
 
 # Run type check
+GATE_TOTAL=$((GATE_TOTAL + 1))
 "$SCRIPT_DIR/type_check.sh" "$@"
 TYPE_EXIT=$?
 if [[ $TYPE_EXIT -ne 0 ]]; then
@@ -29,6 +32,7 @@ fi
 echo ""
 
 # Run tests
+GATE_TOTAL=$((GATE_TOTAL + 1))
 "$SCRIPT_DIR/run_tests.sh" "$@"
 TEST_EXIT=$?
 if [[ $TEST_EXIT -ne 0 ]]; then
@@ -37,8 +41,8 @@ fi
 
 echo ""
 if [[ $GATE_FAILURES -gt 0 ]]; then
-    echo "Snyder's gate verdict: $GATE_FAILURES of 3 checks failed. You know what you need to do."
-    exit 1
+    echo "Snyder's gate verdict: $GATE_FAILURES of $GATE_TOTAL checks failed. You know what you need to do."
+    exit 2
 else
     echo "Snyder's gate verdict: All checks passed. ...I'm as surprised as you are."
     exit 0
