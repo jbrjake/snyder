@@ -34,8 +34,21 @@ case "$EXT" in
         ;;
     go)
         if command -v golangci-lint &>/dev/null; then
-            DIR=$(dirname "$FILE_PATH")
-            FINDINGS=$(cd "$DIR" && golangci-lint run "$(basename "$FILE_PATH")" 2>/dev/null || true)
+            # Walk up to find go.mod (module root), like the Rust section does for Cargo.toml
+            GO_ROOT=$(dirname "$FILE_PATH")
+            while [[ "$GO_ROOT" != "/" ]]; do
+                if [[ -f "$GO_ROOT/go.mod" ]]; then
+                    break
+                fi
+                GO_ROOT=$(dirname "$GO_ROOT")
+            done
+            if [[ -f "$GO_ROOT/go.mod" ]]; then
+                REL_PATH=$(realpath --relative-to="$GO_ROOT" "$FILE_PATH" 2>/dev/null || echo "$(basename "$FILE_PATH")")
+                FINDINGS=$(cd "$GO_ROOT" && golangci-lint run "$REL_PATH" 2>/dev/null || true)
+            else
+                DIR=$(dirname "$FILE_PATH")
+                FINDINGS=$(cd "$DIR" && golangci-lint run "$(basename "$FILE_PATH")" 2>/dev/null || true)
+            fi
         fi
         ;;
     rs)
