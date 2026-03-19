@@ -16,13 +16,14 @@ fi
 DENIED=""
 
 # --- Force push ---
-if echo "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+-f\b'; then
+if echo "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-f\b'; then
     DENIED="git push --force. Snyder says: Force push is how history gets rewritten. I don't allow it."
 fi
 
 # --- Broad recursive deletes ---
-if echo "$COMMAND" | grep -qE 'rm\s+-rf\s+/\s|rm\s+-rf\s+/\*|rm\s+-rf\s+~'; then
-    DENIED="Recursive delete of root/home. Snyder says: I've seen careers end this way. Denied."
+# Catches: rm -rf /, rm -rf /*, rm -rf ~, rm -rf ., rm -rf *, rm -fr variants
+if echo "$COMMAND" | grep -qE 'rm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)[a-z]*\s+(/(\s|$|\*)|\*(\s|$)|\.(\s|$)|~(\s|$))'; then
+    DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
 fi
 
 # --- Curl pipe to bash ---

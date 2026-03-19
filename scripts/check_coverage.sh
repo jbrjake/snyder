@@ -36,9 +36,10 @@ fi
 if [[ -f "$PROJECT_DIR/go.mod" ]]; then
     if command -v go &>/dev/null; then
         echo "=== Go: coverage ==="
-        COVER_OUT=$(cd "$PROJECT_DIR" && go test -coverprofile=/tmp/snyder_cover.out ./... 2>&1)
-        if [[ -f /tmp/snyder_cover.out ]]; then
-            TOTAL_LINE=$(go tool cover -func=/tmp/snyder_cover.out | tail -1)
+        COVER_TMP=$(mktemp /tmp/snyder_cover.XXXXXX.out)
+        COVER_OUT=$(cd "$PROJECT_DIR" && go test -coverprofile="$COVER_TMP" ./... 2>&1)
+        if [[ -f "$COVER_TMP" ]] && [[ -s "$COVER_TMP" ]]; then
+            TOTAL_LINE=$(go tool cover -func="$COVER_TMP" | tail -1)
             PERCENT=$(echo "$TOTAL_LINE" | grep -oE '[0-9]+\.[0-9]+' | tail -1)
             PERCENT_INT=${PERCENT%.*}
             echo "Go coverage: ${PERCENT}%"
@@ -48,8 +49,8 @@ if [[ -f "$PROJECT_DIR/go.mod" ]]; then
             else
                 echo "PASS: Go coverage meets threshold"
             fi
-            rm -f /tmp/snyder_cover.out
         fi
+        rm -f "$COVER_TMP"
     fi
 fi
 
@@ -76,6 +77,41 @@ if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
         fi
     else
         echo "SKIP: No Rust coverage tool (install cargo-tarpaulin or cargo-llvm-cov)"
+    fi
+fi
+
+# --- Swift ---
+if [[ -f "$PROJECT_DIR/Package.swift" ]]; then
+    if command -v swift &>/dev/null; then
+        echo "=== Swift: coverage ==="
+        if (cd "$PROJECT_DIR" && swift test --enable-code-coverage 2>&1); then
+            BIN_PATH=$(cd "$PROJECT_DIR" && swift build --show-bin-path 2>/dev/null)
+            PROFDATA=$(find "$PROJECT_DIR/.build" -name "default.profdata" 2>/dev/null | head -1)
+            if [[ -n "$BIN_PATH" ]] && [[ -n "$PROFDATA" ]]; then
+                # Find the test binary
+                TEST_BIN=$(find "$BIN_PATH" -name "*PackageTests" -o -name "*Tests" 2>/dev/null | head -1)
+                if [[ -n "$TEST_BIN" ]]; then
+                    COV_OUTPUT=$(xcrun llvm-cov report "$TEST_BIN" -instr-profile "$PROFDATA" -ignore-filename-regex='\.build|Tests' 2>/dev/null || true)
+                    if [[ -n "$COV_OUTPUT" ]]; then
+                        echo "$COV_OUTPUT"
+                        PERCENT=$(echo "$COV_OUTPUT" | tail -1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
+                        if [[ -n "$PERCENT" ]]; then
+                            PERCENT_INT=${PERCENT%.*}
+                            echo "Swift coverage: ${PERCENT}%"
+                            if [[ "$PERCENT_INT" -lt "$THRESHOLD" ]]; then
+                                FAILURES=$((FAILURES + 1))
+                                echo "FAIL: Swift coverage ${PERCENT}% < ${THRESHOLD}%"
+                            else
+                                echo "PASS: Swift coverage meets threshold"
+                            fi
+                        fi
+                    fi
+                fi
+            fi
+        else
+            FAILURES=$((FAILURES + 1))
+            echo "FAIL: Swift tests failed during coverage run"
+        fi
     fi
 fi
 

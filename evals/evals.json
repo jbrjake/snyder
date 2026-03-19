@@ -560,7 +560,7 @@
     }
   },
   "metadata": {
-    "total_test_cases": 52,
+    "total_test_cases": 60,
     "categories_count": 5,
     "supported_languages": ["python", "go", "rust", "swift"],
     "notes": [

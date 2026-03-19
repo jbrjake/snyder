@@ -46,7 +46,7 @@ All scripts are in `scripts/`, all executable, all use `#!/usr/bin/env bash` wit
 - `block_dangerous.sh` — PreToolUse, reads `tool_input.command`. Exits 2 with `permissionDecision: "deny"` for dangerous patterns.
 
 **Standalone scripts** (take project directory as `$1`, default `.`):
-- `detect_languages.sh`, `lint_project.sh`, `type_check.sh`, `security_scan.sh`, `check_secrets.sh`, `run_tests.sh`, `check_coverage.sh`, `setup_project.sh`, `generate_ci.sh`
+- `detect_languages.sh`, `lint_project.sh`, `type_check.sh`, `security_scan.sh`, `check_secrets.sh`, `run_tests.sh`, `check_coverage.sh`, `setup_project.sh`, `generate_ci.sh`, `quality_gate.sh`
 
 **Config-gated scripts** (check `SNYDER_*` env vars):
 - `validate_commit_msg.sh` — runs by default, disable with `SNYDER_CONVENTIONAL_COMMITS=false`

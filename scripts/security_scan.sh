@@ -79,6 +79,19 @@ if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
     fi
 fi
 
+# --- Swift ---
+if [[ -f "$PROJECT_DIR/Package.swift" ]] || find "$PROJECT_DIR" -maxdepth 3 -name "*.swift" -not -path "*/.*" -not -path "*/.build/*" 2>/dev/null | head -1 | grep -q .; then
+    if command -v periphery &>/dev/null; then
+        echo "=== Swift: periphery (dead code) ==="
+        if ! (cd "$PROJECT_DIR" && periphery scan --strict 2>&1); then
+            FAILURES=$((FAILURES + 1))
+            echo "FAIL: periphery found dead code"
+        else
+            echo "PASS: periphery clean"
+        fi
+    fi
+fi
+
 # --- Output ---
 if [[ $FAILURES -gt 0 ]]; then
     echo ""

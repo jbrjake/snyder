@@ -40,7 +40,7 @@ case "$EXT" in
         ;;
     rs)
         if command -v rustfmt &>/dev/null; then
-            rustfmt --edition 2021 --quiet "$FILE_PATH" 2>/dev/null
+            rustfmt --quiet "$FILE_PATH" 2>/dev/null
         fi
         ;;
     swift)

@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/lint_project.sh && ${CLAUDE_PLUGIN_ROOT}/scripts/type_check.sh && ${CLAUDE_PLUGIN_ROOT}/scripts/run_tests.sh",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/quality_gate.sh",
             "timeout": 120000
           }
         ]

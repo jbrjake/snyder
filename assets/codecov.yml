@@ -58,7 +58,6 @@ ignore:
   # Configuration and setup files.
   - "**/setup.py"
   - "**/setup.cfg"
-  - "**/conftest.py"
 
   # Vendor directories. Not your code, not your problem.
   - "**/vendor/**"

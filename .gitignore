@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Editors
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Bug hunter output (generated per-run)
+recon/
+audit/
+BUG-HUNTER-*.md

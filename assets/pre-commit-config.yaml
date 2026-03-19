@@ -6,7 +6,7 @@ repos:
   # --- Housekeeping ---
   # The basics. If you can't even get these right, we have bigger problems.
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.6.0
+    rev: v5.0.0
     hooks:
       - id: trailing-whitespace
         # Trailing whitespace is not "style." It's negligence.
@@ -25,7 +25,7 @@ repos:
   # --- Secret Detection ---
   # This runs on every commit. Non-negotiable.
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.18.4
+    rev: v8.24.0
     hooks:
       - id: gitleaks
         # Secrets in source control are forever. Even if you "remove" them,
@@ -35,10 +35,10 @@ repos:
   # ruff replaces black, isort, flake8, pyflakes, pycodestyle, and half a
   # dozen other tools. It's also 100x faster. There's no excuse not to use it.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.6.9
+    rev: v0.9.10
     hooks:
       - id: ruff
-        args: ['--fix']
+        args: ['--fix', '--exit-non-zero-on-fix']
         # Lint with auto-fix. If ruff can fix it automatically, let it.
       - id: ruff-format
         # Format. No arguments. No configuration debates. Just compliance.

@@ -3,7 +3,7 @@
 # Outputs detected languages and available tools as JSON
 # Used by SessionStart hook to inject context
 
-set -euo pipefail
+set -uo pipefail
 
 PROJECT_DIR="${1:-.}"
 DETECTED=()

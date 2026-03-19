@@ -35,7 +35,7 @@ case "$EXT" in
     go)
         if command -v golangci-lint &>/dev/null; then
             DIR=$(dirname "$FILE_PATH")
-            FINDINGS=$(cd "$DIR" && golangci-lint run --fast "$(basename "$FILE_PATH")" 2>/dev/null || true)
+            FINDINGS=$(cd "$DIR" && golangci-lint run "$(basename "$FILE_PATH")" 2>/dev/null || true)
         fi
         ;;
     rs)
@@ -65,9 +65,9 @@ if [[ -n "$FINDINGS" ]]; then
     if [[ ${#FINDINGS} -gt 2000 ]]; then
         FINDINGS="${FINDINGS:0:2000}... (truncated — run full lint for details)"
     fi
-    # Escape for JSON
-    FINDINGS_ESCAPED=$(echo "$FINDINGS" | jq -Rs .)
-    echo "{\"additionalContext\": \"Snyder found lint violations in ${FILE_PATH}:\\n${FINDINGS_ESCAPED}\"}"
+    # Build valid JSON using jq to handle all escaping
+    echo "$FINDINGS" | jq -Rs --arg file "$FILE_PATH" \
+        '{ additionalContext: "Snyder found lint violations in \($file):\n\(.)" }'
 fi
 
 exit 0

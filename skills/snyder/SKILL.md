@@ -148,13 +148,11 @@ The skill exposes these knobs via environment variables. Defaults are "hard mode
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SNYDER_COVERAGE_THRESHOLD` | `80` | Minimum test coverage % |
-| `SNYDER_STOP_HOOK_ENABLED` | `true` | Full quality gate on Stop |
 | `SNYDER_FORMAT_ON_EDIT` | `true` | Auto-format after every edit |
 | `SNYDER_LINT_ON_EDIT` | `true` | Auto-lint after every edit |
 | `SNYDER_SECURITY_SCAN` | `true` | Include security scanning in CI |
 | `SNYDER_STRICT_TYPES` | `true` | Use strict mode for type checkers |
 | `SNYDER_CONVENTIONAL_COMMITS` | `true` | Enforce conventional commit format |
-| `SNYDER_SIGNED_COMMITS` | `false` | Require GPG/SSH signed commits |
 
 ## What NOT To Do
 
