@@ -8,12 +8,15 @@
 #
 # Scripts that run tools (lint, test, type-check) should use _has_X_project.
 # Scripts that report (detect_languages, setup_project) should use _has_X_files.
+#
+# Note: Uses `find -print -quit` instead of `find | head -1 | grep -q .`
+# to avoid SIGPIPE errors under `set -o pipefail`.
 
 # --- Python ---
 # Python tools (ruff, mypy, pytest) can work on loose .py files without a manifest.
 # So _has_python_files and _has_python_project are the same check.
 _has_python_files() {
-    find "${1:-.}" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" -not -path "*/__pycache__/*" 2>/dev/null | head -1 | grep -q .
+    [[ -n "$(find "${1:-.}" -maxdepth 3 -name "*.py" -not -path "*/.*" -not -path "*/venv/*" -not -path "*/__pycache__/*" -print -quit 2>/dev/null)" ]]
 }
 
 _has_python_project() {
@@ -22,7 +25,7 @@ _has_python_project() {
 
 # --- Go ---
 _has_go_files() {
-    [[ -f "${1:-.}/go.mod" ]] || find "${1:-.}" -maxdepth 3 -name "*.go" -not -path "*/.*" -not -path "*/vendor/*" 2>/dev/null | head -1 | grep -q .
+    [[ -f "${1:-.}/go.mod" ]] || [[ -n "$(find "${1:-.}" -maxdepth 3 -name "*.go" -not -path "*/.*" -not -path "*/vendor/*" -print -quit 2>/dev/null)" ]]
 }
 
 _has_go_project() {
@@ -31,7 +34,7 @@ _has_go_project() {
 
 # --- Rust ---
 _has_rust_files() {
-    [[ -f "${1:-.}/Cargo.toml" ]] || find "${1:-.}" -maxdepth 3 -name "*.rs" -not -path "*/.*" -not -path "*/target/*" 2>/dev/null | head -1 | grep -q .
+    [[ -f "${1:-.}/Cargo.toml" ]] || [[ -n "$(find "${1:-.}" -maxdepth 3 -name "*.rs" -not -path "*/.*" -not -path "*/target/*" -print -quit 2>/dev/null)" ]]
 }
 
 _has_rust_project() {
@@ -40,7 +43,7 @@ _has_rust_project() {
 
 # --- Swift ---
 _has_swift_files() {
-    [[ -f "${1:-.}/Package.swift" ]] || find "${1:-.}" -maxdepth 3 -name "*.swift" -not -path "*/.*" -not -path "*/.build/*" 2>/dev/null | head -1 | grep -q . || ls "${1:-.}"/*.xcodeproj 1>/dev/null 2>&1 || ls "${1:-.}"/*.xcworkspace 1>/dev/null 2>&1
+    [[ -f "${1:-.}/Package.swift" ]] || [[ -n "$(find "${1:-.}" -maxdepth 3 -name "*.swift" -not -path "*/.*" -not -path "*/.build/*" -print -quit 2>/dev/null)" ]] || ls "${1:-.}"/*.xcodeproj 1>/dev/null 2>&1 || ls "${1:-.}"/*.xcworkspace 1>/dev/null 2>&1
 }
 
 _has_swift_project() {

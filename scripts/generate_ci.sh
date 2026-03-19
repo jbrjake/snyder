@@ -49,13 +49,14 @@ permissions:
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
 HEADER
 
 # --- Python jobs ---
 if [[ " ${LANGUAGES[*]} " =~ " python " ]]; then
+COV_THRESHOLD="${SNYDER_COVERAGE_THRESHOLD:-80}"
 cat >> "$OUTPUT_FILE" << 'PYTHON'
   python-format:
     runs-on: ubuntu-latest
@@ -109,9 +110,11 @@ cat >> "$OUTPUT_FILE" << 'PYTHON'
           key: python-${{ runner.os }}-${{ hashFiles('**/pyproject.toml', '**/requirements*.txt') }}
       - run: pip install -e ".[dev]" 2>/dev/null || pip install -r requirements.txt 2>/dev/null || true
       - run: pip install pytest pytest-cov
-      - run: pytest --cov --cov-fail-under=${SNYDER_COVERAGE_THRESHOLD:-80}
+      - run: pytest --cov --cov-fail-under=COV_THRESHOLD_PLACEHOLDER
 
 PYTHON
+# Replace placeholder with actual threshold (can't expand vars in single-quoted heredoc)
+sed -i '' "s/COV_THRESHOLD_PLACEHOLDER/${COV_THRESHOLD}/" "$OUTPUT_FILE"
 fi
 
 # --- Go jobs ---
@@ -191,15 +194,17 @@ cat >> "$OUTPUT_FILE" << 'RUST'
         with:
           components: clippy
       - uses: Swatinem/rust-cache@9d47c6ad4b02e050fd481d890b2ea34778fd09d6 # v2.7.8
-      - run: cargo clippy -- -D warnings
+      - run: cargo clippy --all-targets --all-features -- -D warnings
 
   rust-test:
     runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: "-D warnings"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: dtolnay/rust-toolchain@b3b07ba8b418998c39fb20f53e8b695cdcc97272 # stable
       - uses: Swatinem/rust-cache@9d47c6ad4b02e050fd481d890b2ea34778fd09d6 # v2.7.8
-      - run: cargo test
+      - run: cargo test --all-features
 
   rust-deny:
     runs-on: ubuntu-latest
@@ -229,7 +234,7 @@ cat >> "$OUTPUT_FILE" << 'SWIFT'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - run: swift test
+      - run: swift test -Xswiftc -warnings-as-errors
 
   swift-lint:
     runs-on: macos-15

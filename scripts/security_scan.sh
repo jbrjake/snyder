@@ -81,7 +81,7 @@ if _has_rust_project "$PROJECT_DIR"; then
 fi
 
 # --- Swift ---
-if _has_swift_files "$PROJECT_DIR"; then
+if _has_swift_project "$PROJECT_DIR"; then
     if command -v periphery &>/dev/null; then
         echo "=== Swift: periphery (dead code) ==="
         if ! (cd "$PROJECT_DIR" && periphery scan --strict 2>&1); then

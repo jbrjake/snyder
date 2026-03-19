@@ -87,7 +87,7 @@ if _has_rust_project "$PROJECT_DIR"; then
 fi
 
 # --- Swift ---
-if _has_swift_files "$PROJECT_DIR"; then
+if _has_swift_project "$PROJECT_DIR"; then
     if command -v swiftlint &>/dev/null; then
         report "=== Swift: swiftlint ==="
         if ! swiftlint lint --strict --path "$PROJECT_DIR" 2>&1; then

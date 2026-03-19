@@ -14,7 +14,7 @@ Three layers, each backing up the last:
 
 1. **SKILL.md instructions** tell Claude what to do and why. Probabilistic. Claude follows them by judgment, which means Claude sometimes doesn't.
 2. **Hooks** fire on every tool use. PostToolUse reformats and lints. PreToolUse blocks dangerous commands. Stop runs the full quality gate. No exceptions, no judgment calls, no "I decided this one didn't need it."
-3. **Scripts** do the actual work. Thirteen shell scripts that detect languages, invoke tools, and return structured JSON. The hooks call the scripts. Claude can call them too. One set of logic, used everywhere.
+3. **Scripts** do the actual work. Fifteen shell scripts that detect languages, invoke tools, and return structured JSON. The hooks call the scripts. Claude can call them too. One set of logic, used everywhere.
 
 ## Installation
 
@@ -43,7 +43,7 @@ Or just say "harden this project" or "run on hard mode" and the Agent Skill acti
 
 ## What's inside
 
-13 scripts, 7 reference docs, 3 asset templates, 4 slash commands, 4 hooks, 52 eval test cases, and one very small, very bald man who has opinions about your commit messages.
+15 scripts, 8 reference docs, 3 asset templates, 4 slash commands, 4 hooks, 60 eval test cases, 89 script tests, and one very small, very bald man who has opinions about your commit messages.
 
 ## Who Snyder is
 
@@ -84,7 +84,7 @@ Four hooks fire automatically via `hooks/hooks.json` — no manual configuration
 
 **PostToolUse: lint.** After every edit, the file gets linted and findings come back as context in the same turn. Claude sees its mistakes immediately, not three tasks later. The feedback loop is measured in seconds, not CI minutes.
 
-**Stop: quality gate.** When Claude tries to finish, a subagent runs the full lint suite, type checker, and test runner. If anything fails, Claude gets told what failed and keeps working. You can't say you're done until the work actually works.
+**Stop: quality gate.** When Claude tries to finish, a script runs the full lint suite, type checker, and test runner — all three, even if one fails. If anything fails, Claude gets told what failed and keeps working. You can't say you're done until the work actually works.
 
 **PreToolUse: block dangerous commands.** Every bash command gets inspected before execution. Force push, recursive delete of root, piping curl to shell, writing to .env files, chmod 777 — denied with a message explaining why. Snyder has seen what happens when these commands run unsupervised, and he does not intend to see it again.
 

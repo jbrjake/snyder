@@ -18,9 +18,16 @@ if command -v gitleaks &>/dev/null; then
     fi
 elif command -v detect-secrets &>/dev/null; then
     echo "=== Secret scan: detect-secrets ==="
-    RESULTS=$(cd "$PROJECT_DIR" && detect-secrets scan 2>/dev/null)
+    RESULTS=$(cd "$PROJECT_DIR" && detect-secrets scan 2>&1) || {
+        echo "detect-secrets scan failed. Snyder fails closed — install or fix detect-secrets."
+        exit 1
+    }
     # detect-secrets outputs JSON — check if results array is non-empty
-    HAS_SECRETS=$(echo "$RESULTS" | jq '.results | to_entries | length' 2>/dev/null || echo "0")
+    HAS_SECRETS=$(echo "$RESULTS" | jq '.results | to_entries | length' 2>/dev/null)
+    if [[ -z "$HAS_SECRETS" ]]; then
+        echo "detect-secrets produced invalid output. Snyder fails closed."
+        exit 1
+    fi
     if [[ "$HAS_SECRETS" -gt 0 ]]; then
         echo "$RESULTS" | jq '.results' 2>/dev/null
         echo ""
@@ -31,7 +38,7 @@ elif command -v detect-secrets &>/dev/null; then
         exit 0
     fi
 else
-    echo "SKIP: Neither gitleaks nor detect-secrets installed. Snyder is not amused — install one of them."
+    echo "FAIL: Neither gitleaks nor detect-secrets installed. Snyder fails closed — install one of them."
     echo "  brew install gitleaks    OR    pip install detect-secrets"
-    exit 0
+    exit 1
 fi
