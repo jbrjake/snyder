@@ -46,6 +46,7 @@ echo "Python coverage:"
 
 mkdir -p "$TEST_TMPDIR/py_cov"
 echo "x = 1" > "$TEST_TMPDIR/py_cov/main.py"
+touch "$TEST_TMPDIR/py_cov/pyproject.toml"
 
 if command -v coverage &>/dev/null; then
     OUTPUT=$("$SCRIPT" "$TEST_TMPDIR/py_cov" 2>&1)

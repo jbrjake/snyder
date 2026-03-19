@@ -20,7 +20,7 @@ _has_python_files() {
 }
 
 _has_python_project() {
-    _has_python_files "$@"
+    [[ -f "${1:-.}/pyproject.toml" ]] || [[ -f "${1:-.}/setup.py" ]] || [[ -f "${1:-.}/setup.cfg" ]] || [[ -n "$(ls "${1:-.}"/requirements*.txt 2>/dev/null)" ]] || [[ -f "${1:-.}/Pipfile" ]]
 }
 
 # --- Go ---

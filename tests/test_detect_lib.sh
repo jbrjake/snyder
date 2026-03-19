@@ -16,11 +16,27 @@ PY1="$TEST_TMPDIR/py_files"
 mkdir -p "$PY1/src"
 touch "$PY1/src/app.py"
 if _has_python_files "$PY1"; then pass "has_python_files: .py file"; else fail "has_python_files: .py file"; fi
-if _has_python_project "$PY1"; then pass "has_python_project: .py file"; else fail "has_python_project: .py file"; fi
+if ! _has_python_project "$PY1"; then pass "has_python_project: false without manifest"; else fail "has_python_project: should be false without manifest"; fi
+
+PY_PROJ="$TEST_TMPDIR/py_project"
+mkdir -p "$PY_PROJ"
+touch "$PY_PROJ/pyproject.toml"
+if _has_python_project "$PY_PROJ"; then pass "has_python_project: pyproject.toml"; else fail "has_python_project: pyproject.toml"; fi
+
+PY_SETUP="$TEST_TMPDIR/py_setup"
+mkdir -p "$PY_SETUP"
+touch "$PY_SETUP/setup.py"
+if _has_python_project "$PY_SETUP"; then pass "has_python_project: setup.py"; else fail "has_python_project: setup.py"; fi
+
+PY_REQ="$TEST_TMPDIR/py_req"
+mkdir -p "$PY_REQ"
+touch "$PY_REQ/requirements.txt"
+if _has_python_project "$PY_REQ"; then pass "has_python_project: requirements.txt"; else fail "has_python_project: requirements.txt"; fi
 
 PY2="$TEST_TMPDIR/py_empty"
 mkdir -p "$PY2"
 if ! _has_python_files "$PY2"; then pass "has_python_files: empty dir returns false"; else fail "has_python_files: empty dir returns false"; fi
+if ! _has_python_project "$PY2"; then pass "has_python_project: empty dir returns false"; else fail "has_python_project: empty dir returns false"; fi
 
 # --- Go ---
 

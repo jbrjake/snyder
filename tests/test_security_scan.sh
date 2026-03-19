@@ -33,9 +33,10 @@ echo "$OUTPUT" | assert_contains "empty dir has persona" "Snyder"
 echo ""
 echo "Fail closed (BH-001):"
 
-# Create a Python project (detected via _has_python_project)
+# Create a Python project (detected via _has_python_project — needs project marker)
 mkdir -p "$TEST_TMPDIR/py_project"
 echo "x = 1" > "$TEST_TMPDIR/py_project/main.py"
+touch "$TEST_TMPDIR/py_project/pyproject.toml"
 
 # Run with PATH stripped to ensure no scanners are found
 OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/py_project" 2>&1)
