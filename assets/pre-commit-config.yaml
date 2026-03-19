@@ -1,0 +1,105 @@
+# Snyder's pre-commit config.
+# Every hook pinned to a version. Every commit inspected.
+# You want to skip hooks with --no-verify? I'll know.
+
+repos:
+  # --- Housekeeping ---
+  # The basics. If you can't even get these right, we have bigger problems.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        # Trailing whitespace is not "style." It's negligence.
+      - id: end-of-file-fixer
+        # Files end with a newline. This is not negotiable. POSIX said so.
+      - id: check-yaml
+        # Broken YAML in CI configs is how you get paged at 3am.
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+        # If you're committing 500KB+ files, you'd better have a good reason.
+      - id: check-merge-conflict
+        # Committing merge conflict markers. I've seen it. More than once.
+      - id: detect-private-key
+        # Private keys in git. The fastest way to ruin everyone's weekend.
+
+  # --- Secret Detection ---
+  # This runs on every commit. Non-negotiable.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.4
+    hooks:
+      - id: gitleaks
+        # Secrets in source control are forever. Even if you "remove" them,
+        # they're in the history. And someone will find them.
+
+  # --- Python: ruff (format + lint in one tool) ---
+  # ruff replaces black, isort, flake8, pyflakes, pycodestyle, and half a
+  # dozen other tools. It's also 100x faster. There's no excuse not to use it.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        args: ['--fix']
+        # Lint with auto-fix. If ruff can fix it automatically, let it.
+      - id: ruff-format
+        # Format. No arguments. No configuration debates. Just compliance.
+
+  # --- Go: gofumpt ---
+  # gofumpt is gofmt with opinions. Better opinions than yours.
+  - repo: https://github.com/houseabsolute/precious
+    rev: v0.7.3
+    hooks:
+      - id: precious
+        alias: gofumpt
+        args: ['--command', 'gofumpt -w']
+        types: [go]
+        # gofumpt enforces grouped imports, removes unnecessary empty lines,
+        # and adds rules that gofmt was too polite to include.
+
+  # --- Go: golangci-lint ---
+  - repo: https://github.com/golangci/golangci-lint
+    rev: v1.61.0
+    hooks:
+      - id: golangci-lint
+        # The Swiss Army knife of Go linting. Runs 50+ linters.
+        # If golangci-lint says it's clean, it's probably clean. Probably.
+
+  # --- Rust: rustfmt ---
+  # Note: Rust hooks require the Rust toolchain to be installed.
+  # If it's not, these hooks will fail. That's a feature, not a bug.
+  - repo: local
+    hooks:
+      - id: rustfmt
+        name: rustfmt
+        entry: cargo fmt --
+        language: system
+        types: [rust]
+        # rustfmt formats Rust code. You don't get to configure it much.
+        # That's the point. Consistency over preference.
+
+      - id: clippy
+        name: clippy
+        entry: cargo clippy -- -D warnings
+        language: system
+        types: [rust]
+        pass_filenames: false
+        # clippy with -D warnings. Warnings are not suggestions.
+        # They're predictions about your future bugs.
+
+  # --- Swift: swiftlint ---
+  - repo: local
+    hooks:
+      - id: swiftlint
+        name: swiftlint
+        entry: swiftlint lint --strict
+        language: system
+        types: [swift]
+        # swiftlint in strict mode. Because "warning" is just
+        # "error that hasn't caused an incident yet."
+
+      - id: swiftformat
+        name: swiftformat
+        entry: swiftformat
+        language: system
+        types: [swift]
+        # SwiftFormat. Consistent Swift formatting.
+        # Your personal style preferences are noted. And ignored.

@@ -1,0 +1,80 @@
+# Snyder's Codecov configuration.
+# Coverage goes up or stays flat. Never down. That's the ratchet.
+# If you think 80% is too high, you're wrong. If anything, it's too low.
+
+coverage:
+  status:
+    project:
+      default:
+        # The project-wide coverage target.
+        # Set this to your CURRENT coverage, then only allow it to go up.
+        # Aspirational targets that nobody meets are worse than no target at all.
+        target: 80%
+
+        # Allow 1% drop to account for floating-point and merge timing.
+        # This is not generosity. This is pragmatism.
+        threshold: 1%
+
+        # Only check coverage on lines that the PR changes.
+        # New code must meet the bar. Old code gets grandfathered.
+        # The ratchet only moves in one direction.
+        if_ci_failed: error
+
+    patch:
+      default:
+        # Patch coverage: what % of NEW lines are covered?
+        # This is the ratchet. Every PR must cover its own lines.
+        target: 90%
+
+        # Patch coverage is intentionally higher than project coverage.
+        # Old code gets a pass. New code does not.
+        threshold: 0%
+
+  # How long to wait for all CI jobs to report coverage.
+  # If your CI takes longer than 10 minutes, you have other problems.
+  wait_for_ci: true
+
+# Ignore paths that inflate or deflate coverage unfairly.
+ignore:
+  # Generated code. You didn't write it, you don't test it.
+  - "**/*_generated.go"
+  - "**/*_gen.go"
+  - "**/generated/**"
+  - "**/pb/**"
+  - "**/*.pb.go"
+
+  # Database migrations. Testing these requires integration tests,
+  # which have their own coverage story.
+  - "**/migrations/**"
+  - "**/migrate/**"
+
+  # Test files themselves. Measuring coverage of tests is recursive nonsense.
+  - "**/*_test.go"
+  - "**/test_*.py"
+  - "**/*_test.py"
+  - "**/tests/**"
+  - "**/conftest.py"
+
+  # Configuration and setup files.
+  - "**/setup.py"
+  - "**/setup.cfg"
+  - "**/conftest.py"
+
+  # Vendor directories. Not your code, not your problem.
+  - "**/vendor/**"
+  - "**/node_modules/**"
+  - "**/target/**"
+  - "**/.build/**"
+
+comment:
+  # Post coverage reports as PR comments.
+  # Public shaming is a powerful motivator.
+  layout: "reach,diff,flags,files"
+  behavior: default
+  require_changes: true
+  require_base: true
+  require_head: true
+
+  # Show file-level coverage changes in the PR comment.
+  # So everyone can see exactly which files you didn't test.
+  show_critical_paths: true

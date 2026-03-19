@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# block_dangerous.sh — PreToolUse hook to block dangerous bash commands
+# Reads tool_input JSON from stdin, inspects the command
+# Outputs JSON with permissionDecision: "deny" if dangerous
+# Exit code 2 = block the command
+
+set -uo pipefail
+
+INPUT=$(cat)
+COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
+
+if [[ -z "$COMMAND" ]]; then
+    exit 0
+fi
+
+DENIED=""
+
+# --- Force push ---
+if echo "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+-f\b'; then
+    DENIED="git push --force. Snyder says: Force push is how history gets rewritten. I don't allow it."
+fi
+
+# --- Broad recursive deletes ---
+if echo "$COMMAND" | grep -qE 'rm\s+-rf\s+/\s|rm\s+-rf\s+/\*|rm\s+-rf\s+~'; then
+    DENIED="Recursive delete of root/home. Snyder says: I've seen careers end this way. Denied."
+fi
+
+# --- Curl pipe to bash ---
+if echo "$COMMAND" | grep -qE 'curl\s.*\|\s*(ba)?sh|wget\s.*\|\s*(ba)?sh'; then
+    DENIED="Piping remote content to shell. Snyder says: Running untrusted code from the internet? What are you, a junior dev in 2015?"
+fi
+
+# --- chmod 777 ---
+if echo "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?777'; then
+    DENIED="chmod 777. Snyder says: World-writable permissions. Might as well leave the front door open with a sign that says 'rob me'."
+fi
+
+# --- Writing to sensitive files ---
+if echo "$COMMAND" | grep -qE '>\s*\.env\b|>\s*\.env\.|>\s*credentials|>\s*secrets\.'; then
+    DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+fi
+
+# --- git reset --hard ---
+if echo "$COMMAND" | grep -qE 'git\s+reset\s+--hard'; then
+    DENIED="git reset --hard. Snyder says: Destroying uncommitted work without asking? Not on my watch."
+fi
+
+# --- Drop database ---
+if echo "$COMMAND" | grep -qiE 'drop\s+(database|table|schema)\b'; then
+    DENIED="DROP DATABASE/TABLE/SCHEMA. Snyder says: Dropping production data? I don't think so, pal."
+fi
+
+if [[ -n "$DENIED" ]]; then
+    # Output JSON for hook system
+    REASON_ESCAPED=$(echo "$DENIED" | jq -Rs .)
+    echo "{\"hookSpecificOutput\": {\"permissionDecision\": \"deny\", \"reason\": ${REASON_ESCAPED}}}"
+    exit 2
+fi
+
+exit 0

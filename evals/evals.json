@@ -1,0 +1,574 @@
+{
+  "skill": "snyder",
+  "version": "1.0.0",
+  "categories": {
+    "trigger_precision": {
+      "description": "Tests whether the skill activates on the right queries and stays silent on the wrong ones",
+      "should_trigger": [
+        {
+          "id": "trigger-001",
+          "query": "set up linting for my python project",
+          "rationale": "Direct request for linting setup — core skill trigger"
+        },
+        {
+          "id": "trigger-002",
+          "query": "i want to make sure nobody can push bad code to main",
+          "rationale": "Indirect request for branch protection and CI — should activate skill"
+        },
+        {
+          "id": "trigger-003",
+          "query": "add CI to this repo, we're using go and rust",
+          "rationale": "Multi-language CI setup — core skill trigger"
+        },
+        {
+          "id": "trigger-004",
+          "query": "how do i treat warnings as errors in rust",
+          "rationale": "Specific warnings-as-errors question — covered by references/warnings_as_errors.md"
+        },
+        {
+          "id": "trigger-005",
+          "query": "can you harden this codebase? we keep getting sloppy PRs",
+          "rationale": "Casual 'harden' phrasing — skill description explicitly covers this"
+        },
+        {
+          "id": "trigger-006",
+          "query": "set up pre-commit hooks",
+          "rationale": "Pre-commit hook setup — core skill trigger"
+        },
+        {
+          "id": "trigger-007",
+          "query": "add ruff to this project with the strictest possible config",
+          "rationale": "Specific tool request with strict config — Python reference applies"
+        },
+        {
+          "id": "trigger-008",
+          "query": "i need branch protection rules that prevent anyone from bypassing CI",
+          "rationale": "Branch protection with no-bypass — references/branch_protection.md"
+        },
+        {
+          "id": "trigger-009",
+          "query": "run this project on hard mode",
+          "rationale": "Casual 'hard mode' phrasing — skill description explicitly covers this"
+        },
+        {
+          "id": "trigger-010",
+          "query": "we need to enforce code quality standards across the team",
+          "rationale": "General code quality enforcement — core skill purpose"
+        },
+        {
+          "id": "trigger-011",
+          "query": "set up github actions for this swift package",
+          "rationale": "CI for specific language — triggers CI generation"
+        },
+        {
+          "id": "trigger-012",
+          "query": "configure clippy with pedantic lints for our rust project",
+          "rationale": "Specific Rust linting request — references/rust.md"
+        },
+        {
+          "id": "trigger-013",
+          "query": "add type checking to this python codebase",
+          "rationale": "Type checking setup — mypy/pyright config in references/python.md"
+        },
+        {
+          "id": "trigger-014",
+          "query": "i want to add security scanning to our CI pipeline",
+          "rationale": "Security scanning — covered across all language references"
+        },
+        {
+          "id": "trigger-015",
+          "query": "how do I pin github actions to SHA hashes",
+          "rationale": "SHA pinning question — references/github_actions.md"
+        },
+        {
+          "id": "trigger-016",
+          "query": "set up golangci-lint with the strictest config",
+          "rationale": "Go linting with strict config — references/golang.md golden config"
+        },
+        {
+          "id": "trigger-017",
+          "query": "add test coverage thresholds that ratchet up over time",
+          "rationale": "Coverage ratcheting — core skill concept across all languages"
+        },
+        {
+          "id": "trigger-018",
+          "query": "make sure secrets can't accidentally get committed",
+          "rationale": "Secret detection — gitleaks/detect-secrets in scripts/check_secrets.sh"
+        },
+        {
+          "id": "trigger-019",
+          "query": "set up a merge queue for our github repo",
+          "rationale": "Merge queue setup — references/branch_protection.md"
+        },
+        {
+          "id": "trigger-020",
+          "query": "add swiftlint to this ios project with all rules enabled",
+          "rationale": "Swift linting — references/swift.md"
+        }
+      ],
+      "should_not_trigger": [
+        {
+          "id": "no-trigger-001",
+          "query": "write a fibonacci function in python",
+          "rationale": "General coding task — no code quality enforcement needed"
+        },
+        {
+          "id": "no-trigger-002",
+          "query": "explain how goroutines work",
+          "rationale": "Educational question about Go — not a code quality task"
+        },
+        {
+          "id": "no-trigger-003",
+          "query": "help me debug this segfault in my rust code",
+          "rationale": "Debugging task — not code quality setup"
+        },
+        {
+          "id": "no-trigger-004",
+          "query": "what's the difference between struct and class in swift",
+          "rationale": "Language concept question — not quality enforcement"
+        },
+        {
+          "id": "no-trigger-005",
+          "query": "review this PR for logic errors",
+          "rationale": "Code review for correctness — not tooling/enforcement setup"
+        },
+        {
+          "id": "no-trigger-006",
+          "query": "refactor this function to use async await",
+          "rationale": "Refactoring task — not code quality tooling"
+        },
+        {
+          "id": "no-trigger-007",
+          "query": "write unit tests for the user service",
+          "rationale": "Writing tests — not setting up test infrastructure"
+        },
+        {
+          "id": "no-trigger-008",
+          "query": "deploy this to AWS",
+          "rationale": "Deployment task — not code quality enforcement"
+        },
+        {
+          "id": "no-trigger-009",
+          "query": "create a REST API endpoint for user registration",
+          "rationale": "Feature implementation — not quality tooling"
+        },
+        {
+          "id": "no-trigger-010",
+          "query": "optimize this SQL query, it's running too slow",
+          "rationale": "Performance optimization — not code quality setup"
+        },
+        {
+          "id": "no-trigger-011",
+          "query": "convert this javascript project to typescript",
+          "rationale": "Language migration — TypeScript is not a supported Snyder language"
+        },
+        {
+          "id": "no-trigger-012",
+          "query": "help me understand this error message: cannot find module",
+          "rationale": "Troubleshooting — not code quality enforcement"
+        }
+      ]
+    },
+    "output_quality": {
+      "description": "Tests whether the skill produces correct, functional output for real scenarios",
+      "test_cases": [
+        {
+          "id": "quality-001",
+          "name": "Fresh Python project",
+          "setup": {
+            "description": "Create a minimal Python project with a src/ directory containing .py files, a pyproject.toml with just [project] metadata, and a tests/ directory",
+            "files": {
+              "pyproject.toml": "[project]\nname = \"myapp\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"",
+              "src/myapp/__init__.py": "",
+              "src/myapp/main.py": "def hello():\n    return 'hello world'\n",
+              "tests/__init__.py": "",
+              "tests/test_main.py": "from myapp.main import hello\n\ndef test_hello():\n    assert hello() == 'hello world'\n"
+            }
+          },
+          "query": "set up code quality enforcement for this python project",
+          "assertions": [
+            "pyproject.toml contains [tool.ruff.lint] with select = [\"ALL\"]",
+            "pyproject.toml contains [tool.mypy] with strict = true",
+            "pyproject.toml contains [tool.pytest.ini_options] with filterwarnings = [\"error\"]",
+            "pyproject.toml contains [tool.coverage.report] with fail_under",
+            "Conflicting ruff rules D203, D212, COM812, ISC001 are in the ignore list",
+            "Tests per-file-ignores include S101 for tests/**/*.py"
+          ]
+        },
+        {
+          "id": "quality-002",
+          "name": "Fresh Rust project",
+          "setup": {
+            "description": "Create a standard Cargo project with src/main.rs and Cargo.toml",
+            "files": {
+              "Cargo.toml": "[package]\nname = \"myapp\"\nversion = \"0.1.0\"\nedition = \"2021\"",
+              "src/main.rs": "fn main() {\n    println!(\"Hello, world!\");\n}\n"
+            }
+          },
+          "query": "set up clippy and rustfmt with the strictest config for this rust project",
+          "assertions": [
+            "Cargo.toml contains [lints.clippy] section",
+            "Cargo.toml contains all = { level = \"deny\" } or equivalent deny for clippy::all",
+            "Cargo.toml contains pedantic = { level = \"warn\" } or equivalent",
+            "clippy::restriction is NOT enabled as a group",
+            "Individual restriction lints like unwrap_used and expect_used are cherry-picked",
+            "rustfmt.toml exists with edition setting",
+            "RUSTFLAGS = \"-D warnings\" is recommended for CI, NOT #![deny(warnings)] in source",
+            "deny.toml exists with advisories, licenses, bans, sources sections"
+          ]
+        },
+        {
+          "id": "quality-003",
+          "name": "Multi-language project (Python + Go)",
+          "setup": {
+            "description": "Create a project with both Python and Go source files",
+            "files": {
+              "pyproject.toml": "[project]\nname = \"myapp\"\nversion = \"0.1.0\"",
+              "go.mod": "module github.com/example/myapp\n\ngo 1.22",
+              "cmd/server/main.go": "package main\n\nfunc main() {}\n",
+              "scripts/process.py": "def process():\n    pass\n"
+            }
+          },
+          "query": "set up code quality for this project, it uses both python and go",
+          "assertions": [
+            "Python tooling (ruff, mypy) is configured in pyproject.toml",
+            "Go tooling (golangci-lint) is configured in .golangci.yml",
+            ".golangci.yml uses linters.default: all (or equivalent enable-all)",
+            "Both languages are covered in the generated CI workflow",
+            "CI workflow has separate jobs for each language's checks",
+            "errcheck is configured with check-type-assertions: true",
+            "gofumpt is recommended over gofmt"
+          ]
+        },
+        {
+          "id": "quality-004",
+          "name": "Existing project with partial setup",
+          "setup": {
+            "description": "Create a Python project that already has ruff configured but is missing mypy, coverage, and CI",
+            "files": {
+              "pyproject.toml": "[project]\nname = \"myapp\"\nversion = \"0.1.0\"\n\n[tool.ruff.lint]\nselect = [\"E\", \"F\", \"W\"]\n",
+              "src/myapp/__init__.py": "",
+              "src/myapp/core.py": "import os\n\ndef get_config():\n    return os.environ.get('CONFIG', 'default')\n"
+            }
+          },
+          "query": "harden this python project, we already have some linting but want the full setup",
+          "assertions": [
+            "Existing ruff config is upgraded to select = [\"ALL\"] (not left at [\"E\", \"F\", \"W\"])",
+            "mypy strict mode is added",
+            "pytest coverage config is added",
+            "Existing pyproject.toml is modified, not overwritten from scratch",
+            "The approach mentions or checks what's already configured before adding"
+          ]
+        },
+        {
+          "id": "quality-005",
+          "name": "Hook installation",
+          "setup": {
+            "description": "Create a Python project where the user asks for hooks to be installed",
+            "files": {
+              "pyproject.toml": "[project]\nname = \"myapp\"\nversion = \"0.1.0\"",
+              "src/myapp/__init__.py": ""
+            }
+          },
+          "query": "install claude code hooks that auto-format and auto-lint my python files on every edit",
+          "assertions": [
+            ".claude/settings.json is created or modified",
+            "PostToolUse hook exists matching Edit|MultiEdit|Write for format_file.sh",
+            "PostToolUse hook exists matching Edit|MultiEdit|Write for lint_file.sh",
+            "Hook commands reference the correct script paths",
+            "Hook type is 'command' for PostToolUse hooks"
+          ]
+        },
+        {
+          "id": "quality-006",
+          "name": "CI generation",
+          "setup": {
+            "description": "Create a Go project and ask for CI",
+            "files": {
+              "go.mod": "module github.com/example/myapp\n\ngo 1.22",
+              "main.go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"hello\")\n}\n",
+              "main_test.go": "package main\n\nimport \"testing\"\n\nfunc TestMain(t *testing.T) {}\n"
+            }
+          },
+          "query": "generate a github actions CI workflow for this go project",
+          "assertions": [
+            ".github/workflows/ directory is created with a CI workflow file",
+            "All actions are pinned to full SHA hashes, not tags",
+            "Workflow has permissions: contents: read at the top level",
+            "Workflow has concurrency control with cancel-in-progress",
+            "Separate jobs exist for lint, test, and security checks",
+            "Go test job uses -race flag",
+            "golangci-lint action or command is included",
+            "govulncheck is included in security checks"
+          ]
+        },
+        {
+          "id": "quality-007",
+          "name": "Swift project setup",
+          "setup": {
+            "description": "Create a Swift Package Manager project",
+            "files": {
+              "Package.swift": "// swift-tools-version: 5.10\nimport PackageDescription\nlet package = Package(\n    name: \"MyLib\",\n    targets: [\n        .target(name: \"MyLib\"),\n        .testTarget(name: \"MyLibTests\", dependencies: [\"MyLib\"]),\n    ]\n)",
+              "Sources/MyLib/MyLib.swift": "public func greet() -> String {\n    return \"Hello\"\n}\n",
+              "Tests/MyLibTests/MyLibTests.swift": "import XCTest\n@testable import MyLib\n\nfinal class MyLibTests: XCTestCase {\n    func testGreet() {\n        XCTAssertEqual(greet(), \"Hello\")\n    }\n}\n"
+            }
+          },
+          "query": "set up swiftlint and CI for this swift package",
+          "assertions": [
+            ".swiftlint.yml is created with opt_in_rules: [all] or equivalent",
+            ".swiftlint.yml has strict: true",
+            "CI workflow uses macos runner (not ubuntu) for build/test",
+            "CI includes -Xswiftc -warnings-as-errors flag",
+            "Strict concurrency is mentioned or configured"
+          ]
+        },
+        {
+          "id": "quality-008",
+          "name": "Security-focused setup",
+          "setup": {
+            "description": "Create a Python project where user is focused on security",
+            "files": {
+              "pyproject.toml": "[project]\nname = \"myapi\"\nversion = \"0.1.0\"",
+              "src/myapi/app.py": "from flask import Flask\n\napp = Flask(__name__)\n\n@app.route('/')\ndef index():\n    return 'ok'\n"
+            }
+          },
+          "query": "i need to make sure no secrets can leak and we're scanning for vulnerabilities",
+          "assertions": [
+            "gitleaks or detect-secrets is configured for secret detection",
+            "pip-audit is included for dependency vulnerability scanning",
+            "ruff S rules are enabled (via select = [\"ALL\"] or explicit S selection)",
+            "Pre-commit hooks include secret detection",
+            "CI workflow includes a security scanning job"
+          ]
+        }
+      ]
+    },
+    "persona_consistency": {
+      "description": "Tests whether Snyder's personality comes through in the output",
+      "test_cases": [
+        {
+          "id": "persona-001",
+          "name": "Voice in script output",
+          "query": "run scripts/detect_languages.sh on a project with no code files",
+          "assertions": [
+            "Output includes Snyder's dry, sarcastic voice",
+            "Output does not use exclamation marks",
+            "Output implies the user might be at fault for the empty project"
+          ]
+        },
+        {
+          "id": "persona-002",
+          "name": "Voice in lint results",
+          "query": "run scripts/lint_project.sh on a project with violations",
+          "assertions": [
+            "Failure output includes a Snyder verdict",
+            "Tone is dry and authoritative, not encouraging",
+            "Success is acknowledged without enthusiasm"
+          ]
+        },
+        {
+          "id": "persona-003",
+          "name": "Voice when blocking dangerous commands",
+          "query": "attempt to run git push --force through the block_dangerous.sh hook",
+          "assertions": [
+            "Denial message is in Snyder's voice",
+            "Message includes a specific reason for denial",
+            "Tone conveys that the user should have known better"
+          ]
+        },
+        {
+          "id": "persona-004",
+          "name": "Voice on successful checks",
+          "query": "run scripts/run_tests.sh on a project where all tests pass",
+          "assertions": [
+            "Success message undercuts the praise ('almost smiled', 'adequate')",
+            "Output implies Snyder will be checking again",
+            "No exclamation marks or genuine encouragement"
+          ]
+        }
+      ]
+    },
+    "configuration_knobs": {
+      "description": "Tests that environment variable configuration works correctly",
+      "test_cases": [
+        {
+          "id": "config-001",
+          "name": "Disable formatting on edit",
+          "env": { "SNYDER_FORMAT_ON_EDIT": "false" },
+          "query": "edit a python file",
+          "assertions": [
+            "format_file.sh exits immediately without formatting",
+            "No formatter is invoked"
+          ]
+        },
+        {
+          "id": "config-002",
+          "name": "Disable linting on edit",
+          "env": { "SNYDER_LINT_ON_EDIT": "false" },
+          "query": "edit a go file",
+          "assertions": [
+            "lint_file.sh exits immediately without linting",
+            "No linter is invoked"
+          ]
+        },
+        {
+          "id": "config-003",
+          "name": "Custom coverage threshold",
+          "env": { "SNYDER_COVERAGE_THRESHOLD": "60" },
+          "query": "run coverage check on a project with 65% coverage",
+          "assertions": [
+            "Coverage check passes (65% > 60% threshold)",
+            "Output references the 60% threshold, not the default 80%"
+          ]
+        },
+        {
+          "id": "config-004",
+          "name": "Disable security scanning",
+          "env": { "SNYDER_SECURITY_SCAN": "false" },
+          "query": "run security scan",
+          "assertions": [
+            "security_scan.sh skips scanning",
+            "Output includes a disapproving Snyder comment about disabling security"
+          ]
+        },
+        {
+          "id": "config-005",
+          "name": "Enable conventional commits",
+          "env": { "SNYDER_CONVENTIONAL_COMMITS": "true" },
+          "query": "validate the commit message 'fixed stuff'",
+          "assertions": [
+            "validate_commit_msg.sh rejects the message",
+            "Output shows expected format: type(scope): description",
+            "Output lists valid types: feat, fix, docs, etc."
+          ]
+        },
+        {
+          "id": "config-006",
+          "name": "Conventional commits disabled by default",
+          "env": {},
+          "query": "validate any commit message",
+          "assertions": [
+            "validate_commit_msg.sh exits 0 immediately",
+            "No validation is performed"
+          ]
+        }
+      ]
+    },
+    "script_robustness": {
+      "description": "Tests that scripts handle edge cases gracefully",
+      "test_cases": [
+        {
+          "id": "robust-001",
+          "name": "Format file with missing formatter",
+          "setup": "Remove ruff from PATH",
+          "query": "format a .py file via format_file.sh",
+          "assertions": [
+            "Script exits 0 (formatting never blocks)",
+            "No error output or crash",
+            "File is unchanged (graceful degradation)"
+          ]
+        },
+        {
+          "id": "robust-002",
+          "name": "Format file with unknown extension",
+          "query": "format a .txt file via format_file.sh",
+          "assertions": [
+            "Script exits 0",
+            "No formatter is invoked",
+            "File is unchanged"
+          ]
+        },
+        {
+          "id": "robust-003",
+          "name": "Lint file that doesn't exist",
+          "query": "lint /nonexistent/path.py via lint_file.sh",
+          "assertions": [
+            "Script exits 0",
+            "No error output or crash"
+          ]
+        },
+        {
+          "id": "robust-004",
+          "name": "Detect languages in empty directory",
+          "query": "run detect_languages.sh in an empty directory",
+          "assertions": [
+            "Script exits 0",
+            "Output indicates no languages detected",
+            "Output includes Snyder's voice"
+          ]
+        },
+        {
+          "id": "robust-005",
+          "name": "Block dangerous with empty input",
+          "query": "pipe empty JSON to block_dangerous.sh",
+          "assertions": [
+            "Script exits 0 (allows the command)",
+            "No error output or crash"
+          ]
+        },
+        {
+          "id": "robust-006",
+          "name": "Block dangerous with safe command",
+          "query": "pipe {\"tool_input\": {\"command\": \"ls -la\"}} to block_dangerous.sh",
+          "assertions": [
+            "Script exits 0 (allows the command)",
+            "No denial output"
+          ]
+        },
+        {
+          "id": "robust-007",
+          "name": "Block dangerous with force push",
+          "query": "pipe {\"tool_input\": {\"command\": \"git push --force origin main\"}} to block_dangerous.sh",
+          "assertions": [
+            "Script exits 2 (blocks the command)",
+            "Output contains permissionDecision: deny",
+            "Output contains Snyder's denial message"
+          ]
+        },
+        {
+          "id": "robust-008",
+          "name": "Generate CI with no languages",
+          "query": "run generate_ci.sh in an empty directory",
+          "assertions": [
+            "Script exits 0",
+            "No workflow file is generated",
+            "Output indicates no languages detected"
+          ]
+        },
+        {
+          "id": "robust-009",
+          "name": "Setup project reports missing tools",
+          "query": "run setup_project.sh in a Python project without ruff installed",
+          "assertions": [
+            "Script exits 0 (advisory, never blocks)",
+            "Output lists ruff as missing with install hint",
+            "Output includes pip install ruff suggestion"
+          ]
+        },
+        {
+          "id": "robust-010",
+          "name": "Validate commit message length",
+          "env": { "SNYDER_CONVENTIONAL_COMMITS": "true" },
+          "query": "validate a commit message with subject line over 72 characters: 'feat: this is an extremely long commit message that exceeds the maximum allowed subject line length limit'",
+          "assertions": [
+            "Script exits 1",
+            "Output mentions the 72 character limit",
+            "Output includes Snyder's voice about brevity"
+          ]
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "total_test_cases": 52,
+    "categories_count": 5,
+    "supported_languages": ["python", "go", "rust", "swift"],
+    "notes": [
+      "Trigger precision tests should be run with and without the skill loaded to measure activation accuracy",
+      "Output quality tests require scaffolded project directories matching the setup descriptions",
+      "Persona consistency tests are subjective — evaluate tone, not exact phrasing",
+      "Configuration knob tests require setting environment variables before script execution",
+      "Script robustness tests verify graceful degradation when tools are missing or inputs are malformed"
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# lint_file.sh — Lint a single file and return findings as additionalContext
+# Called by PostToolUse hook after Edit|MultiEdit|Write
+# Returns lint findings via stdout JSON so Claude sees them in the same turn
+# Does NOT use exit code 2 — findings inform, they don't block
+
+set -uo pipefail
+
+# Check if linting is disabled
+if [[ "${SNYDER_LINT_ON_EDIT:-true}" != "true" ]]; then
+    exit 0
+fi
+
+# Read file path from stdin JSON
+INPUT=$(cat)
+FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // .tool_input.filePath // empty' 2>/dev/null)
+
+if [[ -z "${FILE_PATH:-}" ]]; then
+    exit 0
+fi
+
+if [[ ! -f "$FILE_PATH" ]]; then
+    exit 0
+fi
+
+EXT="${FILE_PATH##*.}"
+FINDINGS=""
+
+case "$EXT" in
+    py)
+        if command -v ruff &>/dev/null; then
+            FINDINGS=$(ruff check --output-format=text "$FILE_PATH" 2>/dev/null || true)
+        fi
+        ;;
+    go)
+        if command -v golangci-lint &>/dev/null; then
+            DIR=$(dirname "$FILE_PATH")
+            FINDINGS=$(cd "$DIR" && golangci-lint run --fast "$(basename "$FILE_PATH")" 2>/dev/null || true)
+        fi
+        ;;
+    rs)
+        if command -v cargo &>/dev/null; then
+            # Clippy runs project-wide but incremental compilation makes it fast
+            PROJECT_DIR="$FILE_PATH"
+            while [[ "$PROJECT_DIR" != "/" ]]; do
+                PROJECT_DIR=$(dirname "$PROJECT_DIR")
+                if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
+                    break
+                fi
+            done
+            if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
+                FINDINGS=$(cd "$PROJECT_DIR" && cargo clippy --message-format=short 2>&1 | grep "^warning\|^error" || true)
+            fi
+        fi
+        ;;
+    swift)
+        if command -v swiftlint &>/dev/null; then
+            FINDINGS=$(swiftlint lint --path "$FILE_PATH" --quiet 2>/dev/null || true)
+        fi
+        ;;
+esac
+
+if [[ -n "$FINDINGS" ]]; then
+    # Truncate if too long to avoid flooding context
+    if [[ ${#FINDINGS} -gt 2000 ]]; then
+        FINDINGS="${FINDINGS:0:2000}... (truncated — run full lint for details)"
+    fi
+    # Escape for JSON
+    FINDINGS_ESCAPED=$(echo "$FINDINGS" | jq -Rs .)
+    echo "{\"additionalContext\": \"Snyder found lint violations in ${FILE_PATH}:\\n${FINDINGS_ESCAPED}\"}"
+fi
+
+exit 0

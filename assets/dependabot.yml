@@ -1,0 +1,112 @@
+# Snyder's Dependabot configuration.
+# Dependencies don't update themselves. Well, actually, with this file they do.
+# You're welcome.
+#
+# CRITICAL: GitHub Actions must be included here. After the tj-actions supply
+# chain attack (March 2025), keeping action versions current is not optional.
+# If you remove the github-actions ecosystem from this file, we will have words.
+
+version: 2
+
+updates:
+  # --- GitHub Actions ---
+  # The most important one. Actions run with your repo's secrets.
+  # An outdated action is a vulnerability waiting to happen.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    # Actions updates are almost always security-relevant.
+    # Review them, but don't ignore them.
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+
+  # --- Python (pip) ---
+  # Uncomment if your project uses Python.
+  # - package-ecosystem: "pip"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "tuesday"
+  #     time: "06:00"
+  #     timezone: "UTC"
+  #   # Stagger update days so you don't get 47 PRs on Monday morning.
+  #   labels:
+  #     - "dependencies"
+  #     - "python"
+  #   commit-message:
+  #     prefix: "build"
+  #     include: "scope"
+  #   # Group minor and patch updates to reduce PR noise.
+  #   # Major updates get individual PRs because they break things.
+  #   groups:
+  #     minor-and-patch:
+  #       update-types:
+  #         - "minor"
+  #         - "patch"
+
+  # --- Go (gomod) ---
+  # Uncomment if your project uses Go.
+  # - package-ecosystem: "gomod"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "wednesday"
+  #     time: "06:00"
+  #     timezone: "UTC"
+  #   labels:
+  #     - "dependencies"
+  #     - "go"
+  #   commit-message:
+  #     prefix: "build"
+  #     include: "scope"
+  #   groups:
+  #     minor-and-patch:
+  #       update-types:
+  #         - "minor"
+  #         - "patch"
+
+  # --- Rust (cargo) ---
+  # Uncomment if your project uses Rust.
+  # - package-ecosystem: "cargo"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "thursday"
+  #     time: "06:00"
+  #     timezone: "UTC"
+  #   labels:
+  #     - "dependencies"
+  #     - "rust"
+  #   commit-message:
+  #     prefix: "build"
+  #     include: "scope"
+  #   groups:
+  #     minor-and-patch:
+  #       update-types:
+  #         - "minor"
+  #         - "patch"
+
+  # --- Swift (swift-pm) ---
+  # Uncomment if your project uses Swift Package Manager.
+  # Note: Dependabot's Swift support is relatively new. It works, mostly.
+  # - package-ecosystem: "swift"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "friday"
+  #     time: "06:00"
+  #     timezone: "UTC"
+  #   labels:
+  #     - "dependencies"
+  #     - "swift"
+  #   commit-message:
+  #     prefix: "build"
+  #     include: "scope"
