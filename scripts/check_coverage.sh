@@ -16,10 +16,14 @@ echo "Coverage threshold: ${THRESHOLD}%"
 echo ""
 
 FAILURES=0
+DETECTED_LANGUAGES=0
+RAN_COVERAGE=false
 
 # --- Python ---
 if _has_python_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v coverage &>/dev/null; then
+        RAN_COVERAGE=true
         echo "=== Python: coverage report ==="
         if [[ -f "$PROJECT_DIR/.coverage" ]]; then
             if ! TOTAL=$(coverage report --fail-under="$THRESHOLD" 2>&1); then
@@ -38,7 +42,9 @@ fi
 
 # --- Go ---
 if _has_go_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v go &>/dev/null; then
+        RAN_COVERAGE=true
         echo "=== Go: coverage ==="
         COVER_TMP=$(mktemp "${TMPDIR:-/tmp}/snyder_cover.XXXXXX.out")
         trap 'rm -f "$COVER_TMP"' EXIT
@@ -69,7 +75,9 @@ fi
 
 # --- Rust ---
 if _has_rust_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v cargo-tarpaulin &>/dev/null; then
+        RAN_COVERAGE=true
         echo "=== Rust: tarpaulin coverage ==="
         if ! (cd "$PROJECT_DIR" && cargo tarpaulin --fail-under "$THRESHOLD" 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -78,6 +86,7 @@ if _has_rust_project "$PROJECT_DIR"; then
             echo "PASS: Rust coverage meets threshold"
         fi
     elif command -v cargo-llvm-cov &>/dev/null; then
+        RAN_COVERAGE=true
         echo "=== Rust: llvm-cov coverage ==="
         if ! RESULT=$(cd "$PROJECT_DIR" && cargo llvm-cov --fail-under-lines "$THRESHOLD" 2>&1); then
             echo "$RESULT"
@@ -94,7 +103,9 @@ fi
 
 # --- Swift ---
 if _has_swift_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v swift &>/dev/null; then
+        RAN_COVERAGE=true
         echo "=== Swift: coverage ==="
         if (cd "$PROJECT_DIR" && swift test --enable-code-coverage 2>&1); then
             BIN_PATH=$(cd "$PROJECT_DIR" && swift build --show-bin-path 2>/dev/null)
@@ -139,6 +150,10 @@ fi
 if [[ $FAILURES -gt 0 ]]; then
     echo ""
     echo "Snyder's coverage verdict: Below threshold. Every untested line is a bug waiting to happen. I should know — I've seen them all."
+    exit 1
+elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ "$RAN_COVERAGE" == false ]]; then
+    echo ""
+    echo "Snyder's coverage verdict: FAIL — $DETECTED_LANGUAGES language(s) detected but no coverage tools installed. Snyder fails closed."
     exit 1
 else
     echo ""

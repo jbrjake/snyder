@@ -43,7 +43,7 @@ case "$EXT" in
                 GO_ROOT=$(dirname "$GO_ROOT")
             done
             if [[ -f "$GO_ROOT/go.mod" ]]; then
-                REL_PATH=$(realpath --relative-to="$GO_ROOT" "$FILE_PATH" 2>/dev/null || echo "$(basename "$FILE_PATH")")
+                REL_PATH=$(python3 -c "import os; print(os.path.relpath('$FILE_PATH', '$GO_ROOT'))" 2>/dev/null || echo "$(basename "$FILE_PATH")")
                 FINDINGS=$(cd "$GO_ROOT" && golangci-lint run "$REL_PATH" 2>/dev/null || true)
             else
                 DIR=$(dirname "$FILE_PATH")
