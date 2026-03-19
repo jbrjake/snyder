@@ -69,12 +69,11 @@ fi
 if _has_swift_project "$PROJECT_DIR"; then
     if command -v swift &>/dev/null; then
         echo "=== Swift: swift build (type check) ==="
+        SWIFT_ARGS=(swift build)
         if [[ "$STRICT" == "true" ]]; then
-            SWIFT_CMD="swift build -Xswiftc -strict-concurrency=complete"
-        else
-            SWIFT_CMD="swift build"
+            SWIFT_ARGS+=(--  -Xswiftc -strict-concurrency=complete)
         fi
-        if ! (cd "$PROJECT_DIR" && $SWIFT_CMD 2>&1); then
+        if ! (cd "$PROJECT_DIR" && "${SWIFT_ARGS[@]}" 2>&1); then
             FAILURES=$((FAILURES + 1))
             echo "FAIL: swift build found errors"
         else
