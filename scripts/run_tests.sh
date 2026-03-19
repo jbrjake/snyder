@@ -8,9 +8,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 PROJECT_DIR="${1:-.}"
 FAILURES=0
 RAN_SOMETHING=false
+DETECTED_LANGUAGES=0
 
 # --- Python ---
 if _has_python_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v pytest &>/dev/null; then
         echo "=== Python: pytest ==="
         RAN_SOMETHING=true
@@ -38,6 +40,7 @@ fi
 
 # --- Go ---
 if _has_go_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v go &>/dev/null; then
         echo "=== Go: go test ==="
         RAN_SOMETHING=true
@@ -52,6 +55,7 @@ fi
 
 # --- Rust ---
 if _has_rust_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v cargo &>/dev/null; then
         echo "=== Rust: cargo test ==="
         RAN_SOMETHING=true
@@ -66,6 +70,7 @@ fi
 
 # --- Swift ---
 if _has_swift_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v swift &>/dev/null; then
         echo "=== Swift: swift test ==="
         RAN_SOMETHING=true
@@ -79,7 +84,10 @@ if _has_swift_project "$PROJECT_DIR"; then
 fi
 
 # --- Output ---
-if [[ "$RAN_SOMETHING" == false ]]; then
+if [[ "$RAN_SOMETHING" == false ]] && [[ $DETECTED_LANGUAGES -gt 0 ]]; then
+    echo "Snyder looked for tests in $DETECTED_LANGUAGES language(s). No test runner installed. Snyder fails closed."
+    exit 1
+elif [[ "$RAN_SOMETHING" == false ]]; then
     echo "Snyder looked for tests. Found nothing. You do write tests, right? ...Right?"
     exit 0
 fi
