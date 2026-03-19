@@ -20,6 +20,13 @@ run_block_exit() {
     echo $?
 }
 
+# Helper for commands containing quotes — uses jq for proper JSON encoding
+run_block_json_exit() {
+    local cmd="$1"
+    printf '%s' "$cmd" | jq -Rs '{"tool_input": {"command": .}}' | "$SCRIPT" > /dev/null 2>&1
+    echo $?
+}
+
 # --- Should BLOCK (exit 2) ---
 
 echo ""
@@ -256,5 +263,53 @@ if [[ "$EXIT" -eq 0 ]]; then pass "empty JSON input exits 0"; else fail "empty J
 
 EXIT=$(echo '' | "$SCRIPT" > /dev/null 2>&1; echo $?)
 if [[ "$EXIT" -eq 0 ]]; then pass "empty string input exits 0"; else fail "empty string input exits 0" "exit $EXIT"; fi
+
+# --- P3-001: jq fail-closed ---
+
+echo ""
+echo "jq fail-closed (P3-001):"
+
+# Create a fake broken jq that always fails
+TMPBIN=$(mktemp -d)
+printf '#!/bin/sh\nexit 1\n' > "$TMPBIN/jq"
+chmod +x "$TMPBIN/jq"
+JQ_REAL=$(command -v jq 2>/dev/null)
+if [[ -n "$JQ_REAL" ]]; then
+    JQ_DIR=$(dirname "$JQ_REAL")
+    # Build PATH with fake jq first and real jq dir removed
+    NOJQ_PATH="$TMPBIN:$(printf '%s\n' "$PATH" | tr ':' '\n' | grep -v "^${JQ_DIR}$" | tr '\n' ':')"
+    EXIT=$(echo '{"tool_input":{"command":"echo hello"}}' | env PATH="$NOJQ_PATH" bash "$SCRIPT" >/dev/null 2>/dev/null; echo $?)
+    if [[ "$EXIT" -eq 2 ]]; then pass "blocks when jq unavailable"; else fail "blocks when jq unavailable" "exit $EXIT"; fi
+
+    OUTPUT=$(echo '{"tool_input":{"command":"echo hello"}}' | env PATH="$NOJQ_PATH" bash "$SCRIPT" 2>/dev/null || true)
+    echo "$OUTPUT" | assert_contains "jq deny has permissionDecision" "permissionDecision"
+else
+    skip "jq not installed — cannot test jq-missing behavior"
+fi
+rm -rf "$TMPBIN"
+
+# --- P3-002: rm with quoted targets ---
+
+echo ""
+echo "Quoted rm targets (P3-002):"
+
+EXIT=$(run_block_json_exit 'rm -rf "/"')
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -rf quoted /"; else fail "blocks rm -rf quoted /" "exit $EXIT"; fi
+
+EXIT=$(run_block_json_exit "rm -rf '/'")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -rf single-quoted /"; else fail "blocks rm -rf single-quoted /" "exit $EXIT"; fi
+
+EXIT=$(run_block_json_exit 'rm -rf "~"')
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -rf quoted ~"; else fail "blocks rm -rf quoted ~" "exit $EXIT"; fi
+
+EXIT=$(run_block_json_exit 'rm -rf "."')
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -rf quoted ."; else fail "blocks rm -rf quoted ." "exit $EXIT"; fi
+
+EXIT=$(run_block_json_exit 'rm -rf ".."')
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -rf quoted .."; else fail "blocks rm -rf quoted .." "exit $EXIT"; fi
+
+# Quoted safe paths should still be allowed
+EXIT=$(run_block_json_exit 'rm -rf "/tmp/safe-dir"')
+if [[ "$EXIT" -eq 0 ]]; then pass "allows rm -rf quoted /tmp/safe-dir"; else fail "allows rm -rf quoted /tmp/safe-dir" "exit $EXIT"; fi
 
 finish

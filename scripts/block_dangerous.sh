@@ -7,11 +7,22 @@
 set -uo pipefail
 
 INPUT=$(cat)
+
+# P3-001: Verify jq is functional — fail closed if missing or broken
+if ! printf '{}' | jq '.' &>/dev/null; then
+    echo '{"hookSpecificOutput": {"permissionDecision": "deny", "reason": "Snyder requires jq to inspect commands. Install jq or all bets are off."}}'
+    exit 2
+fi
+
 COMMAND=$(printf '%s\n' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 
 if [[ -z "$COMMAND" ]]; then
     exit 0
 fi
+
+# P3-002: Strip shell quotes for rm/sensitive-file target matching
+# Catches rm -rf "/", rm -rf '~', echo x > "/path/.env", etc.
+COMMAND_UNQUOTED=$(printf '%s\n' "$COMMAND" | tr -d "\"'")
 
 DENIED=""
 
@@ -31,14 +42,15 @@ fi
 # BH-010: Catch separate flags (rm -r -f /) and long-form (rm --recursive --force /)
 # P2-008: Also catch path traversal (../..) as a dangerous target
 # Dangerous targets: /, /*, ., .., ../.., ~, *
+# P3-002: Use quote-stripped command for rm target matching
 _RM_TARGETS='(/(\s|$|\*)|\*(\s|$)|\.\.(/\.\.)*(\s|$)|\.(\s|$)|~(\s|$))'
-if printf '%s\n' "$COMMAND" | grep -qE "rm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)[a-z]*\s+${_RM_TARGETS}"; then
+if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)[a-z]*\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
-elif printf '%s\n' "$COMMAND" | grep -qE "rm\s+(-r\s+-f|-f\s+-r)\s+${_RM_TARGETS}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+(-r\s+-f|-f\s+-r)\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
-elif printf '%s\n' "$COMMAND" | grep -qE "rm\s+--recursive\s+--force\s+${_RM_TARGETS}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+--recursive\s+--force\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
-elif printf '%s\n' "$COMMAND" | grep -qE "rm\s+--force\s+--recursive\s+${_RM_TARGETS}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+--force\s+--recursive\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
 fi
 
