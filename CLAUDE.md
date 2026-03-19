@@ -89,7 +89,7 @@ Snyder is a character. Short, wiry, bald, dryly sarcastic. All script output and
 bash tests/run_all.sh
 ```
 
-250+ tests across 15 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
+275+ tests across 15 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
 
 ### Plugin integration
 
