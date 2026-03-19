@@ -316,9 +316,9 @@ Adding a test case is adding a struct literal. The friction approaches zero, whi
 | Hook | Command | Notes |
 |------|---------|-------|
 | PostToolUse format | `gofumpt -w <file>` | Silent, always exit 0 |
-| PostToolUse lint | `golangci-lint run --fast <file>` | Inform via additionalContext |
+| PostToolUse lint | `golangci-lint run <file>` | Single file, incremental analysis |
 | Stop gate | `golangci-lint run ./... && go test -race -count=1 ./...` | Block on failure |
-| CI lint | `golangci-lint run ./...` | Full suite, no `--fast` |
+| CI lint | `golangci-lint run ./...` | Full suite |
 | CI security | `gosec ./... && govulncheck ./...` | Both tools |
 | CI test | `go test -race -count=1 -coverprofile=coverage.out -covermode=atomic -shuffle=on ./...` | Everything on |
 

@@ -47,9 +47,13 @@ echo "Python coverage:"
 mkdir -p "$TEST_TMPDIR/py_cov"
 echo "x = 1" > "$TEST_TMPDIR/py_cov/main.py"
 
+# R2-005: Missing .coverage file now fails closed (no longer SKIPs)
 if command -v coverage &>/dev/null; then
     OUTPUT=$("$SCRIPT" "$TEST_TMPDIR/py_cov" 2>&1)
-    echo "$OUTPUT" | assert_contains "skips without .coverage file" "SKIP"
+    EXIT=$?
+    echo "$OUTPUT" | assert_contains "fails without .coverage file" "FAIL"
+    echo "$OUTPUT" | assert_contains "mentions --cov" "cov"
+    if [[ $EXIT -ne 0 ]]; then pass "non-zero exit without .coverage"; else fail "non-zero exit without .coverage" "exit $EXIT"; fi
 else
     skip "Python coverage tool not installed" "requires coverage"
 fi

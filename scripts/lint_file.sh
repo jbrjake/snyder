@@ -43,10 +43,10 @@ case "$EXT" in
                 GO_ROOT=$(dirname "$GO_ROOT")
             done
             if [[ -f "$GO_ROOT/go.mod" ]]; then
-                # P3-003: Use sys.argv to avoid shell injection via single quotes in paths
-                REL_PATH=$(python3 -c "import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))" "$FILE_PATH" "$GO_ROOT" 2>/dev/null || echo "$(basename "$FILE_PATH")")
-                # P3-018: Use --fast for PostToolUse speed (<5s target)
-                FINDINGS=$(cd "$GO_ROOT" && golangci-lint run --fast "$REL_PATH" 2>/dev/null || true)
+                # R2-009: Pure bash relative path — no python3 dependency, handles subdirs
+                REL_PATH="${FILE_PATH#"$GO_ROOT"/}"
+                # golangci-lint v2 removed --fast; rely on incremental analysis for speed
+                FINDINGS=$(cd "$GO_ROOT" && golangci-lint run "$REL_PATH" 2>/dev/null || true)
             else
                 DIR=$(dirname "$FILE_PATH")
                 FINDINGS=$(cd "$DIR" && golangci-lint run "$(basename "$FILE_PATH")" 2>/dev/null || true)

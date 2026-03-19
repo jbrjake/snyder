@@ -35,7 +35,9 @@ if _has_python_project "$PROJECT_DIR"; then
                 echo "PASS: Python coverage meets threshold"
             fi
         else
-            echo "SKIP: No .coverage file found — run tests with --cov first"
+            # R2-005: Fail-closed — coverage tool exists but no data means tests weren't run with --cov
+            echo "FAIL: No .coverage file found — run tests with --cov first"
+            FAILURES=$((FAILURES + 1))
         fi
     fi
 fi

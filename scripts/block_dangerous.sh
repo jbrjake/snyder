@@ -63,9 +63,11 @@ fi
 # BH-012: Catch sudo before shell
 # P3-007: Catch zsh, python, perl, ruby, node as pipe targets + download-then-execute
 _SHELL_PAT='(sudo\s+)?(ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node'
+# R2-001: download-then-execute with same interpreter set
+_EXEC_PAT='((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node)\s'
 if printf '%s\n' "$COMMAND" | grep -qE "curl\s.*\|\s*(${_SHELL_PAT})|wget\s.*\|\s*(${_SHELL_PAT})"; then
     DENIED="Piping remote content to shell. Snyder says: Running untrusted code from the internet? What are you, a junior dev in 2015?"
-elif printf '%s\n' "$COMMAND" | grep -qE 'curl\s.*-o\s+\S+.*&&.*(ba|z)?sh\s|wget\s.*-O\s+\S+.*&&.*(ba|z)?sh\s'; then
+elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*-o\s+\S+.*&&\s*${_EXEC_PAT}|wget\s.*-O\s+\S+.*&&\s*${_EXEC_PAT}"; then
     DENIED="Download-then-execute. Snyder says: Downloading and running in one command? I see what you're doing. Denied."
 fi
 
@@ -113,7 +115,7 @@ fi
 
 if [[ -n "$DENIED" ]]; then
     # Output JSON for hook system
-    REASON_ESCAPED=$(echo "$DENIED" | jq -Rs .)
+    REASON_ESCAPED=$(printf '%s\n' "$DENIED" | jq -Rs .)
     echo "{\"hookSpecificOutput\": {\"permissionDecision\": \"deny\", \"reason\": ${REASON_ESCAPED}}}"
     exit 2
 fi
