@@ -48,4 +48,31 @@ echo "$SCRIPT_CONTENT" | assert_contains "calls lint_project.sh" "lint_project.s
 echo "$SCRIPT_CONTENT" | assert_contains "calls type_check.sh" "type_check.sh"
 echo "$SCRIPT_CONTENT" | assert_contains "calls run_tests.sh" "run_tests.sh"
 
+# --- P3-008: Failure path (exit 2) behavioral test ---
+
+echo ""
+echo "Failure path (P3-008):"
+
+# Create a project with a detected language but no tools (fail-closed triggers)
+FAIL_DIR="$TEST_TMPDIR/failing_project"
+mkdir -p "$FAIL_DIR"
+echo 'module example.com/test' > "$FAIL_DIR/go.mod"
+touch "$FAIL_DIR/main.go"
+
+# Run with a minimal PATH that has bash/coreutils but no Go tools
+# This triggers fail-closed in lint_project.sh (Go detected, no golangci-lint)
+# and run_tests.sh (Go detected, no go binary)
+MINIMAL_PATH="/usr/bin:/bin"
+OUTPUT=$(PATH="$MINIMAL_PATH" "$SCRIPT" "$FAIL_DIR" 2>&1 || true)
+EXIT=$(PATH="$MINIMAL_PATH" "$SCRIPT" "$FAIL_DIR" >/dev/null 2>&1; echo $?)
+if [[ "$EXIT" -eq 2 ]]; then
+    pass "exits 2 when checks fail"
+else
+    fail "exits 2 when checks fail" "exit $EXIT"
+fi
+echo "$OUTPUT" | assert_contains "failure message mentions failed checks" "failed"
+
+# Verify the gate ran all checks even though one failed
+echo "$OUTPUT" | assert_contains "gate still runs all checks on failure" "gate verdict"
+
 finish
