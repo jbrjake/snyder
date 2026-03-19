@@ -39,6 +39,15 @@
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/block_dangerous.sh"
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/block_sensitive_write.sh"
+          }
+        ]
       }
     ],
     "Stop": [
