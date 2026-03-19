@@ -71,7 +71,7 @@ if _has_swift_project "$PROJECT_DIR"; then
         echo "=== Swift: swift build (type check) ==="
         SWIFT_ARGS=(swift build)
         if [[ "$STRICT" == "true" ]]; then
-            SWIFT_ARGS+=(--  -Xswiftc -strict-concurrency=complete)
+            SWIFT_ARGS+=(-Xswiftc -strict-concurrency=complete)
         fi
         if ! (cd "$PROJECT_DIR" && "${SWIFT_ARGS[@]}" 2>&1); then
             FAILURES=$((FAILURES + 1))
