@@ -99,7 +99,7 @@ cat >> "$OUTPUT_FILE" << 'PYTHON'
           key: python-${{ runner.os }}-${{ hashFiles('**/pyproject.toml', '**/requirements*.txt') }}
       - run: pip install mypy
       - run: pip install -e ".[dev]" 2>/dev/null || pip install -r requirements.txt 2>/dev/null || true
-      - run: mypy --strict .
+      - run: mypy MYPY_STRICT_PLACEHOLDER .
 
   python-test:
     runs-on: ubuntu-latest
@@ -119,9 +119,16 @@ cat >> "$OUTPUT_FILE" << 'PYTHON'
       - run: pytest --cov --cov-fail-under=COV_THRESHOLD_PLACEHOLDER
 
 PYTHON
-# Replace placeholder with actual threshold (can't expand vars in single-quoted heredoc)
+# Replace placeholders (can't expand vars in single-quoted heredoc)
 # Use perl for portability (sed -i '' is BSD-only, sed -i is GNU-only)
 perl -pi -e "s/COV_THRESHOLD_PLACEHOLDER/${COV_THRESHOLD}/g" "$OUTPUT_FILE"
+# P3-005: Respect SNYDER_STRICT_TYPES for mypy
+STRICT_TYPES="${SNYDER_STRICT_TYPES:-true}"
+if [[ "$STRICT_TYPES" == "true" ]]; then
+    perl -pi -e "s/MYPY_STRICT_PLACEHOLDER/--strict/g" "$OUTPUT_FILE"
+else
+    perl -pi -e "s/MYPY_STRICT_PLACEHOLDER //g" "$OUTPUT_FILE"
+fi
 fi
 
 # --- Go jobs ---
@@ -223,8 +230,17 @@ RUST
 fi
 
 # --- Swift jobs ---
+# P3-006: Only generate SwiftPM CI for Package.swift projects, skip Xcode-only projects
 if [[ " ${LANGUAGES[*]} " =~ " swift " ]]; then
-cat >> "$OUTPUT_FILE" << 'SWIFT'
+if [[ -f "$PROJECT_DIR/Package.swift" ]]; then
+# P3-005: Respect SNYDER_STRICT_TYPES for Swift concurrency
+SWIFT_STRICT="${SNYDER_STRICT_TYPES:-true}"
+if [[ "$SWIFT_STRICT" == "true" ]]; then
+    _SWIFT_BUILD_FLAGS="-Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors"
+else
+    _SWIFT_BUILD_FLAGS="-Xswiftc -warnings-as-errors"
+fi
+cat >> "$OUTPUT_FILE" << SWIFT
   swift-build:
     runs-on: macos-15
     steps:
@@ -234,8 +250,8 @@ cat >> "$OUTPUT_FILE" << 'SWIFT'
           path: |
             .build
             ~/Library/Caches/org.swift.swiftpm
-          key: swift-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
-      - run: swift build -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors
+          key: swift-\${{ runner.os }}-\${{ hashFiles('Package.resolved') }}
+      - run: swift build ${_SWIFT_BUILD_FLAGS}
 
   swift-test:
     runs-on: macos-15
@@ -251,6 +267,9 @@ cat >> "$OUTPUT_FILE" << 'SWIFT'
       - run: swiftlint lint --strict
 
 SWIFT
+else
+    echo "Snyder: Swift detected via xcodeproj/xcworkspace but no Package.swift found. Skipping Swift CI (xcodebuild CI requires project-specific configuration)."
+fi
 fi
 
 # --- Security scan (universal) ---
