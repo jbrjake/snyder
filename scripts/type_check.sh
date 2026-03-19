@@ -8,11 +8,15 @@ source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 FAILURES=0
+DETECTED_LANGUAGES=0
+RAN_CHECKER=false
 STRICT="${SNYDER_STRICT_TYPES:-true}"
 
 # --- Python ---
 if _has_python_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v mypy &>/dev/null; then
+        RAN_CHECKER=true
         echo "=== Python: mypy ==="
         MYPY_ARGS=("$PROJECT_DIR")
         if [[ "$STRICT" == "true" ]]; then
@@ -25,6 +29,7 @@ if _has_python_project "$PROJECT_DIR"; then
             echo "PASS: mypy clean"
         fi
     elif command -v pyright &>/dev/null; then
+        RAN_CHECKER=true
         echo "=== Python: pyright ==="
         if ! pyright "$PROJECT_DIR" 2>&1; then
             FAILURES=$((FAILURES + 1))
@@ -40,7 +45,9 @@ fi
 # --- Go ---
 # Go's compiler IS the type checker — compilation errors are type errors
 if _has_go_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v go &>/dev/null; then
+        RAN_CHECKER=true
         echo "=== Go: go vet ==="
         if ! (cd "$PROJECT_DIR" && go vet ./... 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -54,7 +61,9 @@ fi
 # --- Rust ---
 # Rust's compiler IS the type checker — cargo check is the fast path
 if _has_rust_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v cargo &>/dev/null; then
+        RAN_CHECKER=true
         echo "=== Rust: cargo check ==="
         if ! (cd "$PROJECT_DIR" && cargo check 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -67,7 +76,9 @@ fi
 
 # --- Swift ---
 if _has_swift_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v swift &>/dev/null; then
+        RAN_CHECKER=true
         echo "=== Swift: swift build (type check) ==="
         SWIFT_ARGS=(swift build)
         if [[ "$STRICT" == "true" ]]; then
@@ -86,6 +97,10 @@ fi
 if [[ $FAILURES -gt 0 ]]; then
     echo ""
     echo "Snyder says: $FAILURES type check(s) failed. Types don't lie, and neither do I."
+    exit 1
+elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ "$RAN_CHECKER" == false ]]; then
+    echo ""
+    echo "Snyder says: FAIL — $DETECTED_LANGUAGES language(s) detected but no type checkers installed. Snyder fails closed."
     exit 1
 else
     echo ""

@@ -8,6 +8,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 FAILURES=0
+DETECTED_LANGUAGES=0
+RAN_LINTER=false
 REPORT=""
 
 report() {
@@ -16,7 +18,9 @@ report() {
 
 # --- Python ---
 if _has_python_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v ruff &>/dev/null; then
+        RAN_LINTER=true
         report "=== Python: ruff check ==="
         if ! ruff check "$PROJECT_DIR" 2>&1; then
             FAILURES=$((FAILURES + 1))
@@ -39,7 +43,9 @@ fi
 
 # --- Go ---
 if _has_go_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v golangci-lint &>/dev/null; then
+        RAN_LINTER=true
         report "=== Go: golangci-lint ==="
         if ! (cd "$PROJECT_DIR" && golangci-lint run ./... 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -65,7 +71,9 @@ fi
 
 # --- Rust ---
 if _has_rust_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v cargo &>/dev/null; then
+        RAN_LINTER=true
         report "=== Rust: cargo clippy ==="
         if ! (cd "$PROJECT_DIR" && cargo clippy -- -D warnings 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -88,7 +96,9 @@ fi
 
 # --- Swift ---
 if _has_swift_project "$PROJECT_DIR"; then
+    DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v swiftlint &>/dev/null; then
+        RAN_LINTER=true
         report "=== Swift: swiftlint ==="
         if ! swiftlint lint --strict --path "$PROJECT_DIR" 2>&1; then
             FAILURES=$((FAILURES + 1))
@@ -107,6 +117,10 @@ printf '%b' "$REPORT"
 if [[ $FAILURES -gt 0 ]]; then
     echo ""
     echo "Snyder's verdict: $FAILURES check(s) failed. Not on my watch. Fix these before you even think about calling it done."
+    exit 1
+elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ "$RAN_LINTER" == false ]]; then
+    echo ""
+    echo "Snyder's verdict: FAIL — $DETECTED_LANGUAGES language(s) detected but no linters installed. Snyder fails closed."
     exit 1
 else
     echo ""
