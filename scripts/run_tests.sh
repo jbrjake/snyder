@@ -19,7 +19,8 @@ if _has_python_project "$PROJECT_DIR"; then
         RAN_COUNT=$((RAN_COUNT + 1))
         PYTEST_ARGS=("$PROJECT_DIR")
         # P3-009: Use python3, not python (bare python missing on modern macOS/Linux)
-        if command -v coverage &>/dev/null || python3 -c "import pytest_cov" 2>/dev/null; then
+        # P11-Q01: Only inject --cov when pytest-cov is importable (coverage CLI alone won't work)
+        if python3 -c "import pytest_cov" 2>/dev/null; then
             PYTEST_ARGS=("--cov=$PROJECT_DIR" "${PYTEST_ARGS[@]}")
         fi
         if ! pytest "${PYTEST_ARGS[@]}" 2>&1; then

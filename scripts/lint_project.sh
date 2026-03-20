@@ -61,12 +61,17 @@ if _has_go_project "$PROJECT_DIR"; then
 
     if command -v gofumpt &>/dev/null; then
         report "=== Go: gofumpt check ==="
-        UNFORMATTED=$(cd "$PROJECT_DIR" && gofumpt -l . 2>/dev/null || true)
-        if [[ -n "$UNFORMATTED" ]]; then
-            FAILURES=$((FAILURES + 1))
-            report "FAIL: gofumpt found unformatted files: $UNFORMATTED"
+        # P11-Q03: Don't swallow gofumpt errors — fail-closed on crash/parse errors
+        if UNFORMATTED=$(cd "$PROJECT_DIR" && gofumpt -l . 2>&1); then
+            if [[ -n "$UNFORMATTED" ]]; then
+                FAILURES=$((FAILURES + 1))
+                report "FAIL: gofumpt found unformatted files: $UNFORMATTED"
+            else
+                report "PASS: gofumpt clean"
+            fi
         else
-            report "PASS: gofumpt clean"
+            FAILURES=$((FAILURES + 1))
+            report "FAIL: gofumpt error: $UNFORMATTED"
         fi
     fi
 fi

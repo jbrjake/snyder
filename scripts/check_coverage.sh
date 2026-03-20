@@ -85,6 +85,10 @@ if _has_go_project "$PROJECT_DIR"; then
                 echo "PASS: Go coverage meets threshold"
             fi
             fi
+        # P11-Q02: Fail-closed when cover profile is empty (no test files in packages)
+        else
+            echo "FAIL: Go coverage produced no data — ensure packages have test files"
+            FAILURES=$((FAILURES + 1))
         fi
     fi
 fi
