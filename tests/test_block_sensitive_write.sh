@@ -43,6 +43,16 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to credentials"; else fail "bloc
 EXIT=$(run_write_exit "/etc/secrets.yml")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to secrets.yml"; else fail "blocks write to secrets.yml" "exit $EXIT"; fi
 
+# P7-008: .secrets.yml/.secrets.json (hidden secrets files with extensions)
+EXIT=$(run_write_exit ".secrets.yml")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to .secrets.yml"; else fail "blocks write to .secrets.yml" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit ".secrets.json")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to .secrets.json"; else fail "blocks write to .secrets.json" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit "app.secret")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to app.secret"; else fail "blocks write to app.secret" "exit $EXIT"; fi
+
 EXIT=$(run_write_exit "id_rsa")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to id_rsa"; else fail "blocks write to id_rsa" "exit $EXIT"; fi
 

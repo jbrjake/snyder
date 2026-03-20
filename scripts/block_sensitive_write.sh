@@ -42,7 +42,7 @@ case "$BASENAME_LOWER" in
     credentials|credentials.*|.credentials)
         DENIED="Direct write to $BASENAME. Snyder says: Credentials files are not something you casually overwrite."
         ;;
-    secrets|secrets.*|.secrets|*.secret)
+    secrets|secrets.*|.secrets|.secrets.*|*.secret)
         DENIED="Direct write to $BASENAME. Snyder says: The secrets file is called that for a reason. Denied."
         ;;
     id_rsa|id_ed25519|id_ecdsa|*.pem|*.key|*.keystore|*.jks|*.p12|authorized_keys|master.key)
