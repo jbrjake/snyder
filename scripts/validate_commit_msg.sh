@@ -23,11 +23,12 @@ fi
 # Conventional commit pattern:
 # type(optional-scope): description
 # Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
-PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?!?: .{1,}'
+# P4-007: Require at least one non-whitespace character in description
+PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?!?: [^ ].*'
 
-FIRST_LINE=$(echo "$COMMIT_MSG" | head -1)
+FIRST_LINE=$(printf '%s\n' "$COMMIT_MSG" | head -1)
 
-if ! echo "$FIRST_LINE" | grep -qE "$PATTERN"; then
+if ! printf '%s\n' "$FIRST_LINE" | grep -qE "$PATTERN"; then
     echo "Snyder: Invalid commit message format."
     echo ""
     echo "  Got:      '$FIRST_LINE'"

@@ -75,9 +75,13 @@ if _has_rust_project "$PROJECT_DIR"; then
 fi
 
 # --- Swift ---
+# P4-012: Only run swift build for SwiftPM projects, skip xcodeproj-only
 if _has_swift_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
-    if command -v swift &>/dev/null; then
+    if [[ ! -f "$PROJECT_DIR/Package.swift" ]]; then
+        echo "SKIP: Swift detected via xcodeproj but no Package.swift (xcodebuild required)"
+        RAN_CHECKER=true
+    elif command -v swift &>/dev/null; then
         RAN_CHECKER=true
         echo "=== Swift: swift build (type check) ==="
         SWIFT_ARGS=(swift build)
