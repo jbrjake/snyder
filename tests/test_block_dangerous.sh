@@ -329,6 +329,24 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks mv to ./path/.env"; else fail "blocks 
 EXIT=$(run_block_exit "echo x > ../secrets.yml")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks redirect to ../secrets.yml"; else fail "blocks redirect to ../secrets.yml" "exit $EXIT"; fi
 
+# --- P4-006: Key file protection via Bash ---
+
+echo ""
+echo "Key file protection (P4-006):"
+
+EXIT=$(run_block_exit "echo PRIVATE > server.key")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks redirect to .key file"; else fail "blocks redirect to .key file" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "cp payload id_rsa")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks cp to id_rsa"; else fail "blocks cp to id_rsa" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "echo cert > /path/cert.pem")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks redirect to .pem file"; else fail "blocks redirect to .pem file" "exit $EXIT"; fi
+
+# Case-insensitive (P4-004)
+EXIT=$(run_block_exit "echo x > .ENV")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks redirect to .ENV (uppercase)"; else fail "blocks redirect to .ENV" "exit $EXIT"; fi
+
 # --- P3-007: Curl to zsh/python + download-then-execute ---
 
 echo ""

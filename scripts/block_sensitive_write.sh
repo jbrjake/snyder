@@ -22,20 +22,30 @@ fi
 # Extract the basename for matching
 BASENAME=$(basename "$FILE_PATH")
 
+# P4-004: Lowercase for case-insensitive filesystem matching (macOS APFS)
+BASENAME_LOWER=$(printf '%s' "$BASENAME" | tr '[:upper:]' '[:lower:]')
+
 DENIED=""
 
-# Check against sensitive file patterns
-case "$BASENAME" in
-    .env|.env.*|.env.local|.env.production|.env.staging)
+# P4-003 (hooks): Allow .env.example/.env.sample/.env.template (documentation files)
+case "$BASENAME_LOWER" in
+    .env.example|.env.sample|.env.template)
+        exit 0
+        ;;
+esac
+
+# Check against sensitive file patterns (case-insensitive via lowercased basename)
+case "$BASENAME_LOWER" in
+    .env|.env.*)
         DENIED="Direct write to $BASENAME. Snyder says: Hands off the environment files. Those are above your pay grade."
         ;;
     credentials|credentials.*|.credentials)
         DENIED="Direct write to $BASENAME. Snyder says: Credentials files are not something you casually overwrite."
         ;;
-    secrets.*|.secrets|*.secret)
+    secrets|secrets.*|.secrets|*.secret)
         DENIED="Direct write to $BASENAME. Snyder says: The secrets file is called that for a reason. Denied."
         ;;
-    id_rsa|id_ed25519|id_ecdsa|*.pem|*.key)
+    id_rsa|id_ed25519|id_ecdsa|*.pem|*.key|*.keystore|*.jks|*.p12|authorized_keys|master.key)
         DENIED="Direct write to $BASENAME. Snyder says: Writing to private key files? I don't think so."
         ;;
 esac

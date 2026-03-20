@@ -96,4 +96,74 @@ echo "$OUTPUT" | assert_valid_json "deny output is valid JSON"
 echo "$OUTPUT" | assert_contains "has permissionDecision" "permissionDecision"
 echo "$OUTPUT" | assert_contains "has deny value" "deny"
 
+# --- P4-004: Case-insensitive filesystem bypass ---
+
+echo ""
+echo "Case-insensitive bypass (P4-004):"
+
+EXIT=$(run_write_exit ".ENV")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to .ENV (uppercase)"; else fail "blocks write to .ENV" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit "CREDENTIALS")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to CREDENTIALS (uppercase)"; else fail "blocks write to CREDENTIALS" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit "Id_Rsa")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to Id_Rsa (mixed case)"; else fail "blocks write to Id_Rsa" "exit $EXIT"; fi
+
+# --- P4-003: .env.example should be allowed ---
+
+echo ""
+echo "Template files (P4-003):"
+
+EXIT=$(run_write_exit ".env.example")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows write to .env.example"; else fail "allows write to .env.example" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit ".env.sample")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows write to .env.sample"; else fail "allows write to .env.sample" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit ".env.template")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows write to .env.template"; else fail "allows write to .env.template" "exit $EXIT"; fi
+
+# --- P4-006: Key file sync ---
+
+echo ""
+echo "Key file protection (P4-006):"
+
+EXIT=$(run_write_exit "authorized_keys")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to authorized_keys"; else fail "blocks write to authorized_keys" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit "master.key")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to master.key"; else fail "blocks write to master.key" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit "app.keystore")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to app.keystore"; else fail "blocks write to app.keystore" "exit $EXIT"; fi
+
+# --- P4-029: jq fail-closed test ---
+
+echo ""
+echo "jq fail-closed (P4-029):"
+
+JQ_REAL=$(command -v jq 2>/dev/null)
+if [[ -n "$JQ_REAL" ]]; then
+    TMPBIN=$(mktemp -d)
+    printf '#!/bin/sh\nexit 1\n' > "$TMPBIN/jq"
+    chmod +x "$TMPBIN/jq"
+    JQ_DIR=$(dirname "$JQ_REAL")
+    NOJQ_PATH="$TMPBIN:$(printf '%s\n' "$PATH" | tr ':' '\n' | grep -v "^${JQ_DIR}$" | tr '\n' ':')"
+    EXIT=$(echo '{"tool_input":{"file_path":"src/main.py"}}' | env PATH="$NOJQ_PATH" bash "$SCRIPT" >/dev/null 2>/dev/null; echo $?)
+    if [[ "$EXIT" -eq 2 ]]; then pass "blocks when jq unavailable"; else fail "blocks when jq unavailable" "exit $EXIT"; fi
+    rm -rf "$TMPBIN"
+fi
+
+# --- Notebook path variant ---
+
+echo ""
+echo "Notebook path (P4-011):"
+
+EXIT=$(echo '{"tool_input": {"notebook_path": ".env"}}' | "$SCRIPT" > /dev/null 2>&1; echo $?)
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks notebook_path to .env"; else fail "blocks notebook_path to .env" "exit $EXIT"; fi
+
+EXIT=$(echo '{"tool_input": {"filePath": "secrets.yml"}}' | "$SCRIPT" > /dev/null 2>&1; echo $?)
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks filePath (camelCase) to secrets.yml"; else fail "blocks filePath to secrets.yml" "exit $EXIT"; fi
+
 finish

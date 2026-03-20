@@ -80,12 +80,14 @@ fi
 # P2-010: Catch cp, mv, tee targeting sensitive files, not just shell redirects
 # P3-004: Match .env with path prefixes (e.g., /home/user/.env, ./dir/.env)
 # P3-013: Catch sed -i targeting sensitive files
-_SENSITIVE='(\S*\.env\b|\S*\.env\.|\S*credentials\b|\S*secrets\.)'
-if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE ">\s*${_SENSITIVE}"; then
+# P4-006: Sync with block_sensitive_write.sh — include key files, case-insensitive
+_SENSITIVE='(\S*\.env\b|\S*\.env\.|\S*credentials\b|\S*secrets\.|\S*\.pem\b|\S*\.key\b|\S*id_rsa\b|\S*id_ed25519\b|\S*id_ecdsa\b|\S*\.keystore\b|\S*authorized_keys\b|\S*master\.key\b)'
+# P4-004: Case-insensitive matching for macOS APFS
+if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*${_SENSITIVE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "(cp|mv)\s+\S+\s+${_SENSITIVE}" || printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "tee\s+(\S+\s+)*${_SENSITIVE}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+\S+\s+${_SENSITIVE}" || printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}"; then
     DENIED="In-place edit of sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
 fi
 
