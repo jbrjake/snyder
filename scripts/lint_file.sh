@@ -24,6 +24,12 @@ if [[ ! -f "$FILE_PATH" ]]; then
     exit 0
 fi
 
+# P7-010: Resolve relative paths to absolute — dirname walk-up loops infinite on "."
+case "$FILE_PATH" in
+    /*) ;; # already absolute
+    *) FILE_PATH="$(cd "$(dirname "$FILE_PATH")" && pwd)/$(basename "$FILE_PATH")" ;;
+esac
+
 EXT="${FILE_PATH##*.}"
 FINDINGS=""
 

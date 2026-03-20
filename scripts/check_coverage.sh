@@ -37,7 +37,8 @@ if _has_python_project "$PROJECT_DIR"; then
         RAN_COVERAGE=true
         echo "=== Python: coverage report ==="
         if [[ -f "$PROJECT_DIR/.coverage" ]]; then
-            if ! TOTAL=$(coverage report --fail-under="$THRESHOLD" 2>&1); then
+            # P7-011: Run from PROJECT_DIR so coverage finds .coverage file
+            if ! TOTAL=$(cd "$PROJECT_DIR" && coverage report --fail-under="$THRESHOLD" 2>&1); then
                 echo "$TOTAL"
                 FAILURES=$((FAILURES + 1))
                 echo "FAIL: Python coverage below ${THRESHOLD}%"
