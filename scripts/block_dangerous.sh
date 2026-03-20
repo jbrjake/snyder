@@ -36,8 +36,9 @@ DENIED=""
 # P2-007: Block when both --force and --force-with-lease are present (--force wins in git)
 if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-[a-zA-Z]*f'; then
     # Only allow if --force-with-lease is present AND standalone --force is NOT
-    if printf '%s\n' "$COMMAND" | grep -qE '\-\-force-with-lease' && ! printf '%s\n' "$COMMAND" | grep -qE '\-\-force(\s|$)'; then
-        : # Safe: --force-with-lease without --force
+    # P7-007: Also allow --force-if-includes (safe safety check, like --force-with-lease)
+    if printf '%s\n' "$COMMAND" | grep -qE '\-\-force-(with-lease|if-includes)' && ! printf '%s\n' "$COMMAND" | grep -qE '\-\-force(\s|$)'; then
+        : # Safe: --force-with-lease or --force-if-includes without --force
     else
         DENIED="git push --force. Snyder says: Force push is how history gets rewritten. I don't allow it."
     fi
@@ -69,15 +70,18 @@ fi
 # P3-007: Catch zsh, python, perl, ruby, node as pipe targets + download-then-execute
 _SHELL_PAT='(sudo\s+)?(ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node'
 # R2-001: download-then-execute with same interpreter set
-_EXEC_PAT='((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node)\s'
+# P7-006: Include source and . (dot-source) as execution methods
+_EXEC_PAT='((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node|source|\.)\s'
 if printf '%s\n' "$COMMAND" | grep -qE "curl\s.*\|\s*(${_SHELL_PAT})|wget\s.*\|\s*(${_SHELL_PAT})"; then
     DENIED="Piping remote content to shell. Snyder says: Running untrusted code from the internet? What are you, a junior dev in 2015?"
-elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*-o\s+\S+.*&&\s*${_EXEC_PAT}|wget\s.*-O\s+\S+.*&&\s*${_EXEC_PAT}"; then
+# P7-005: Check && and ; separators between download and execute
+elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*-o\s+\S+.*(&&|;)\s*${_EXEC_PAT}|wget\s.*-O\s+\S+.*(&&|;)\s*${_EXEC_PAT}"; then
     DENIED="Download-then-execute. Snyder says: Downloading and running in one command? I see what you're doing. Denied."
 fi
 
 # --- chmod 777 ---
-if printf '%s\n' "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?777'; then
+# P7-002: Match octal prefix 0777 as well as 777
+if printf '%s\n' "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?0?777'; then
     DENIED="chmod 777. Snyder says: World-writable permissions. Might as well leave the front door open with a sign that says 'rob me'."
 fi
 
@@ -86,7 +90,9 @@ fi
 # P3-004: Match .env with path prefixes (e.g., /home/user/.env, ./dir/.env)
 # P3-013: Catch sed -i targeting sensitive files
 # P4-006: Sync with block_sensitive_write.sh — include key files, case-insensitive
-_SENSITIVE='(\S*\.env\b|\S*\.env\.|\S*credentials\b|\S*secrets\.|\S*\.pem\b|\S*\.key\b|\S*id_rsa\b|\S*id_ed25519\b|\S*id_ecdsa\b|\S*\.keystore\b|\S*authorized_keys\b|\S*master\.key\b)'
+# P7-003: Add .jks/.p12 (synced with block_sensitive_write.sh)
+# P7-004: Match bare secrets/.secrets (without requiring a dot after)
+_SENSITIVE='(\S*\.env\b|\S*\.env\.|\S*credentials\b|\S*secrets\b|\S*\.secrets\b|\S*\.secret\b|\S*\.pem\b|\S*\.key\b|\S*id_rsa\b|\S*id_ed25519\b|\S*id_ecdsa\b|\S*\.keystore\b|\S*\.jks\b|\S*\.p12\b|\S*authorized_keys\b|\S*master\.key\b)'
 # R5-001: Exclude .env.example/.env.sample/.env.template (documentation files)
 _SENSITIVE_EXCLUDE='\.env\.(example|sample|template)\b'
 # P4-004: Case-insensitive matching for macOS APFS
