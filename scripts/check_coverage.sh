@@ -21,8 +21,10 @@ RAN_COVERAGE=false
 
 # Additive cleanup: avoids trap clobbering when multiple temp files exist
 _CLEANUP_FILES=()
+# Guard empty array expansion for bash 3.2 (macOS default) where
+# ${arr[@]} on an empty array is an unbound variable under set -u
 _cleanup() {
-    for f in "${_CLEANUP_FILES[@]}"; do
+    for f in ${_CLEANUP_FILES[@]+"${_CLEANUP_FILES[@]}"}; do
         rm -f "$f"
     done
 }
@@ -63,7 +65,6 @@ if _has_go_project "$PROJECT_DIR"; then
             echo "$COVER_OUT"
             FAILURES=$((FAILURES + 1))
             echo "FAIL: Go tests failed during coverage run"
-            rm -f "$COVER_TMP"
         elif [[ -f "$COVER_TMP" ]] && [[ -s "$COVER_TMP" ]]; then
             TOTAL_LINE=$(go tool cover -func="$COVER_TMP" | tail -1)
             PERCENT=$(echo "$TOTAL_LINE" | grep -oE '[0-9]+\.[0-9]+' | tail -1 || true)
@@ -82,7 +83,6 @@ if _has_go_project "$PROJECT_DIR"; then
             fi
             fi
         fi
-        rm -f "$COVER_TMP"
     fi
 fi
 
