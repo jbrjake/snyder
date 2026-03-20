@@ -115,11 +115,13 @@ if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*${_SENSITIVE}" && ! printf
 elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+(\S+\s+)*${_SENSITIVE}" && \
      ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+(\S+\s+)+\S*${_SENSITIVE_EXCLUDE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+# P12-S02: tee exclude uses * (zero+) — all tee args are output destinations, no source/dest ambiguity
 elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}" && \
-     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)+\S*${_SENSITIVE_EXCLUDE}(\s|$)"; then
+     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*\S*${_SENSITIVE_EXCLUDE}(\s|$)"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}" && \
-     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*\S*${_SENSITIVE_EXCLUDE}"; then
+# P12-S01: sed -i.bak (BSD backup suffix) and --in-place=.bak bypass — match optional suffix
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i\S*|--in-place(=\S*)?)\s+.*${_SENSITIVE}" && \
+     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i\S*|--in-place(=\S*)?)\s+.*\S*${_SENSITIVE_EXCLUDE}"; then
     DENIED="In-place edit of sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
 fi
 

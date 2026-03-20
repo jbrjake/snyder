@@ -395,6 +395,13 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks mv .env.template .env"; else fail "blo
 EXIT=$(run_block_exit "sed -i s/old/new/ .env.example")
 if [[ "$EXIT" -eq 0 ]]; then pass "allows sed -i on .env.example"; else fail "allows sed -i on .env.example" "exit $EXIT"; fi
 
+# P12-S01: sed -i.bak (BSD backup extension glued to flag)
+EXIT=$(run_block_exit "sed -i.bak s/OLD/NEW/ .env")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks sed -i.bak .env"; else fail "blocks sed -i.bak .env" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "sed --in-place=.bak s/OLD/NEW/ .env")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks sed --in-place=.bak .env"; else fail "blocks sed --in-place=.bak .env" "exit $EXIT"; fi
+
 # P11-S02: .env.example/ directory in path should NOT bypass sensitive check
 EXIT=$(run_block_exit "echo secret > .env.example/.env")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks redirect through .env.example/ dir"; else fail "blocks redirect through .env.example/ dir" "exit $EXIT"; fi
@@ -408,6 +415,10 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks sed -i through .env.example/ dir"; els
 # P8-005: tee with flags should still allow excluded patterns
 EXIT=$(run_block_exit "tee -a .env.example")
 if [[ "$EXIT" -eq 0 ]]; then pass "allows tee -a .env.example"; else fail "allows tee -a .env.example" "exit $EXIT"; fi
+
+# P12-S02: tee .env.example (no flags) should also be allowed
+EXIT=$(run_block_exit "tee .env.example")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows tee .env.example (no flags)"; else fail "allows tee .env.example (no flags)" "exit $EXIT"; fi
 
 # --- P7-002: chmod 0777 octal prefix ---
 
