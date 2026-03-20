@@ -59,7 +59,8 @@ if _has_go_project "$PROJECT_DIR"; then
     if command -v go &>/dev/null; then
         RAN_COVERAGE=true
         echo "=== Go: coverage ==="
-        COVER_TMP=$(mktemp "${TMPDIR:-/tmp}/snyder_cover.XXXXXX.out")
+        # P7-009: BSD mktemp requires X's at end of template — suffix prevents randomization
+        COVER_TMP=$(mktemp "${TMPDIR:-/tmp}/snyder_cover_XXXXXX")
         _CLEANUP_FILES+=("$COVER_TMP")
         if ! COVER_OUT=$(cd "$PROJECT_DIR" && go test -coverprofile="$COVER_TMP" ./... 2>&1); then
             echo "$COVER_OUT"
