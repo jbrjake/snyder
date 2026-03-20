@@ -18,7 +18,7 @@ snyder/
 │   └── _detect.sh                # Shared language detection functions (sourced by other scripts)
 ├── references/                   # Per-language config docs + persona
 ├── assets/                       # Template configs (pre-commit, codecov, dependabot)
-├── tests/                        # 330+ shell-based tests for script verification
+├── tests/                        # 345+ shell-based tests for script verification
 │   └── run_all.sh                # Test runner
 └── evals/evals.json              # 60 eval test cases
 ```
@@ -35,13 +35,13 @@ Three-layer defense-in-depth:
 
 - **Fail closed.** If a check can't run, block — don't silently pass.
 - **Strictest defaults.** `select = ["ALL"]`, `linters.default: all`, `opt_in_rules: [all]`, `strict = true`. Users carve exceptions explicitly.
-- **Fast per-file hooks, thorough Stop gate.** PostToolUse hooks must finish in <5 seconds (single-file mode, `--fast` flags). Expensive checks (full test suite, cross-file type checking) run in the Stop hook.
+- **Fast per-file hooks, thorough Stop gate.** PostToolUse hooks must finish in <5 seconds (single-file mode, incremental analysis). Expensive checks (full test suite, cross-file type checking) run in the Stop hook.
 - **`RUSTFLAGS` not `#![deny(warnings)]`.** Warnings-as-errors via CI env vars, never in source code. See [references/warnings_as_errors.md](references/warnings_as_errors.md#rust) for why.
 - **SHA-pinned GitHub Actions.** After the tj-actions supply chain attack (March 2025), all generated workflows pin actions to full SHA hashes, never mutable tags.
 
 ## Scripts
 
-All scripts are in `scripts/`, all executable (except `_detect.sh`, which is sourced), all use `#!/usr/bin/env bash` with `set -uo pipefail`. Hooks reference them via `${CLAUDE_PLUGIN_ROOT}/scripts/`. Scripts share language detection via `_detect.sh` (sourced, not executed).
+All executable scripts use `#!/usr/bin/env bash` with `set -uo pipefail`. `_detect.sh` is sourced (not executed) and inherits the caller's shell options. Hooks reference scripts via `${CLAUDE_PLUGIN_ROOT}/scripts/`.
 
 **Formatter hooks** (PostToolUse) degrade gracefully — exit 0 if the formatter is not installed. **Quality gate scripts** (lint, type check, test, security scan) fail closed — if a language is detected but no tool is available, they exit non-zero.
 
@@ -92,7 +92,7 @@ Snyder is a character. Short, wiry, bald, dryly sarcastic. All script output and
 bash tests/run_all.sh
 ```
 
-330+ tests across 17 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
+345+ tests across 17 test suites covering all core scripts. Tests use fixture directories with temp files; no external tools required (tests skip gracefully when language tools aren't installed).
 
 ### Plugin integration
 

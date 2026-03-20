@@ -193,7 +193,7 @@ If you tried Swift 6.0 strict concurrency and gave up because of false positives
 
 ### `SWIFT_TREAT_WARNINGS_AS_ERRORS`
 
-**In Xcode:** Build Settings > "Treat Warnings as Errors" > `YES` (set at project level, not target level)
+**In Xcode:** Build Settings > "Treat Warnings as Errors" > `YES` (set per-target — target-level overrides take precedence over project-level)
 
 **In `Package.swift`:**
 

@@ -137,10 +137,10 @@ The plugin's `hooks/hooks.json` installs these automatically. You do not need to
 
 - **PostToolUse: format** — After every Edit/MultiEdit/Write/NotebookEdit, reformats the file with the canonical formatter. Invisible. Automatic.
 - **PostToolUse: lint** — After every Edit/MultiEdit/Write/NotebookEdit, lints the file and injects findings via `additionalContext` so you self-correct in the same turn.
-- **PreToolUse: block dangerous** — Inspects every bash command. Denies `git push --force`, broad `rm -rf`, `curl | bash`/`zsh`/`python`, writes to `.env`/secrets/keys (including via paths, `sed -i`, `cp`, `mv`), `chmod -R 777`, `git reset --hard`, `git clean -f`, and `DROP TABLE/DATABASE/SCHEMA`.
+- **PreToolUse: block dangerous** — Inspects every bash command. Denies `git push --force`, broad `rm -rf`, `curl | sh`/`bash`/`zsh`/`python`/`perl`/`ruby`/`node` (and other interpreters), writes to `.env`/secrets/keys (including via paths, `sed -i`, `cp`, `mv`), `chmod 777`/`0777`, `git reset --hard`, `git clean -f`, and `DROP TABLE/DATABASE/SCHEMA`.
 - **PreToolUse: block sensitive writes** — Inspects every Write/Edit/MultiEdit/NotebookEdit. Denies writes to `.env`, credentials, secrets, private keys (`.pem`, `.key`, `id_rsa`), and related files. Allows `.env.example`/`.env.sample`/`.env.template`.
 - **PostToolUse: bash format** — After Bash commands that create files via redirects (`>`) or `tee`, formats the target file if it has a supported extension. Best-effort, never blocks.
-- **Stop: quality gate** — Before task completion, runs lint suite, type checker, and test runner (security scanning and coverage are CI-only or run the scripts directly). Blocks completion if anything fails. Disable with `SNYDER_QUALITY_GATE=false`.
+- **Stop: quality gate** — Before task completion, runs lint suite, type checker, and test runner. Security scanning and coverage are available locally via `/snyder:check security` and `/snyder:check coverage` but excluded from the automatic Stop gate to keep it fast. Blocks completion if anything fails. Disable with `SNYDER_QUALITY_GATE=false`.
 - **SessionStart: context injection** — Detects languages and available tools at session start.
 
 ## Configuration
