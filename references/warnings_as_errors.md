@@ -101,6 +101,8 @@ For `golangci-lint`, the default `issues-exit-code` is `1`, which means lint vio
 
 ```yaml
 # .golangci.yml (v2 format — requires version: "2" at top level)
+# Verify field paths against current golangci-lint v2 schema; config
+# structure was reorganized between v2 releases.
 version: "2"
 run:
   issues-exit-code: 1  # This is the default. I am writing it explicitly
