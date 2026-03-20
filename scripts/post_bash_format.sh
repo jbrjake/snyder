@@ -22,13 +22,19 @@ TARGET=""
 
 # Match redirect patterns: anything > file.ext or >> file.ext
 # Extract the last redirect target
-if printf '%s\n' "$COMMAND" | grep -qE '>>?\s*\S+\.(py|go|rs|swift|ipynb)\b'; then
-    TARGET=$(printf '%s\n' "$COMMAND" | grep -oE '>>?\s*\S+\.(py|go|rs|swift|ipynb)\b' | tail -1 | sed 's/>>*\s*//')
+# Use POSIX-compatible sed (no \s, \+, \?) for macOS BSD sed compatibility
+if printf '%s\n' "$COMMAND" | grep -qE '>>?[[:space:]]*[^[:space:]]+\.(py|go|rs|swift|ipynb)\b'; then
+    TARGET=$(printf '%s\n' "$COMMAND" | grep -oE '>>?[[:space:]]*[^[:space:]]+\.(py|go|rs|swift|ipynb)\b' | tail -1)
+    # Strip leading >>, >, and whitespace using bash parameter expansion
+    TARGET="${TARGET#>>}"
+    TARGET="${TARGET#>}"
+    TARGET="${TARGET#"${TARGET%%[! ]*}"}"
 fi
 
 # Match tee patterns: tee file.ext or tee -a file.ext
-if [[ -z "$TARGET" ]] && printf '%s\n' "$COMMAND" | grep -qE 'tee\s+(-a\s+)?\S+\.(py|go|rs|swift|ipynb)\b'; then
-    TARGET=$(printf '%s\n' "$COMMAND" | grep -oE 'tee\s+(-a\s+)?\S+\.(py|go|rs|swift|ipynb)\b' | tail -1 | sed 's/tee\s\+\(-a\s\+\)\?//')
+if [[ -z "$TARGET" ]] && printf '%s\n' "$COMMAND" | grep -qE 'tee[[:space:]]+(-a[[:space:]]+)?[^[:space:]]+\.(py|go|rs|swift|ipynb)\b'; then
+    # Extract the last argument to tee that has a supported extension
+    TARGET=$(printf '%s\n' "$COMMAND" | grep -oE '[^[:space:]]+\.(py|go|rs|swift|ipynb)\b' | tail -1)
 fi
 
 if [[ -z "$TARGET" ]] || [[ ! -f "$TARGET" ]]; then
