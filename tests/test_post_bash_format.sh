@@ -66,14 +66,27 @@ if command -v ruff &>/dev/null; then
     echo "{\"tool_input\": {\"command\": \"cat > $FMT_PY\"}}" | "$SCRIPT" > /dev/null 2>&1
     AFTER=$(cat "$FMT_PY")
 
+    # P4-010: This test must be falsifiable — fail if formatting didn't change
     if [[ "$BEFORE" != "$AFTER" ]]; then
         pass "ruff formats Python file via Bash redirect"
     else
-        # ruff may not change this particular formatting — still valid
-        pass "ruff ran without error on Bash redirect target"
+        fail "ruff formats Python file via Bash redirect" "file unchanged after formatting"
     fi
 else
     skip "ruff format via Bash" "ruff not installed"
 fi
+
+# --- Tee pattern (P4-027) ---
+
+echo ""
+echo "Tee pattern:"
+
+TEE_PY="$TEST_TMPDIR/tee_target.py"
+echo "x=1" > "$TEE_PY"
+EXIT=$(echo "{\"tool_input\": {\"command\": \"echo x | tee $TEE_PY\"}}" | "$SCRIPT" > /dev/null 2>&1; echo $?)
+if [[ "$EXIT" -eq 0 ]]; then pass "handles tee to existing .py file"; else fail "handles tee to existing .py file" "exit $EXIT"; fi
+
+EXIT=$(run_post_bash_exit "echo x | tee /tmp/nonexistent.go")
+if [[ "$EXIT" -eq 0 ]]; then pass "exits 0 for tee to non-existent .go file"; else fail "exits 0 for tee to non-existent .go file" "exit $EXIT"; fi
 
 finish

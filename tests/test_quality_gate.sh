@@ -62,9 +62,9 @@ touch "$FAIL_DIR/main.go"
 # Run with a minimal PATH that has bash/coreutils but no Go tools
 # This triggers fail-closed in lint_project.sh (Go detected, no golangci-lint)
 # and run_tests.sh (Go detected, no go binary)
+# P4-014: Single invocation captures both output and exit code
 MINIMAL_PATH="/usr/bin:/bin"
-OUTPUT=$(PATH="$MINIMAL_PATH" "$SCRIPT" "$FAIL_DIR" 2>&1 || true)
-EXIT=$(PATH="$MINIMAL_PATH" "$SCRIPT" "$FAIL_DIR" >/dev/null 2>&1; echo $?)
+OUTPUT=$(PATH="$MINIMAL_PATH" "$SCRIPT" "$FAIL_DIR" 2>&1) ; EXIT=$?
 if [[ "$EXIT" -eq 2 ]]; then
     pass "exits 2 when checks fail"
 else

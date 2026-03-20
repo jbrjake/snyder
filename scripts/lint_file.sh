@@ -14,7 +14,7 @@ fi
 # Read file path from stdin JSON
 INPUT=$(cat)
 # NotebookEdit uses notebook_path instead of file_path
-FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // .tool_input.filePath // .tool_input.notebook_path // .tool_input.notebookPath // empty' 2>/dev/null)
+FILE_PATH=$(printf '%s\n' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.filePath // .tool_input.notebook_path // .tool_input.notebookPath // empty' 2>/dev/null)
 
 if [[ -z "${FILE_PATH:-}" ]]; then
     exit 0
@@ -82,7 +82,7 @@ if [[ -n "$FINDINGS" ]]; then
         FINDINGS="${FINDINGS:0:2000}... (truncated — run full lint for details)"
     fi
     # Build valid JSON using jq to handle all escaping
-    echo "$FINDINGS" | jq -Rs --arg file "$FILE_PATH" \
+    printf '%s\n' "$FINDINGS" | jq -Rs --arg file "$FILE_PATH" \
         '{ additionalContext: "Snyder found lint violations in \($file):\n\(.)" }'
 fi
 
