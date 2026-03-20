@@ -82,7 +82,7 @@ Run `${CLAUDE_PLUGIN_ROOT}/scripts/detect_languages.sh` to scan the project. It 
 
 | Language | Indicators |
 |----------|-----------|
-| Python | `*.py` files (within depth 3, excluding venv/pycache) |
+| Python | `*.py` files (within depth 3, excluding venv/pycache/hidden dirs) |
 | Go | `go.mod`, `*.go` files |
 | Rust | `Cargo.toml`, `*.rs` files |
 | Swift | `Package.swift`, `*.swift` files, `*.xcodeproj`, `*.xcworkspace` |

@@ -52,6 +52,8 @@ echo "package main" > "$TEST_TMPDIR/go_project/main.go"
 OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/go_project" 2>&1)
 EXIT=$?
 if [[ $EXIT -ne 0 ]]; then pass "fails closed when Go detected but no scanners"; else fail "fails closed when Go detected but no scanners" "exit $EXIT (expected non-zero)"; fi
+# P11-T07: Assert output confirms fail-closed, not incidental failure
+echo "$OUTPUT" | assert_contains "Go fail-closed message has persona" "Snyder"
 
 # Rust project (needs Cargo.toml for _has_rust_project)
 mkdir -p "$TEST_TMPDIR/rust_project/src"
@@ -63,6 +65,7 @@ echo "fn main() {}" > "$TEST_TMPDIR/rust_project/src/main.rs"
 OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/rust_project" 2>&1)
 EXIT=$?
 if [[ $EXIT -ne 0 ]]; then pass "fails closed when Rust detected but no scanners"; else fail "fails closed when Rust detected but no scanners" "exit $EXIT (expected non-zero)"; fi
+echo "$OUTPUT" | assert_contains "Rust fail-closed message has persona" "Snyder"
 
 # Swift project (needs Package.swift for _has_swift_project)
 mkdir -p "$TEST_TMPDIR/swift_project"
@@ -72,5 +75,6 @@ echo "print(1)" > "$TEST_TMPDIR/swift_project/main.swift"
 OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/swift_project" 2>&1)
 EXIT=$?
 if [[ $EXIT -ne 0 ]]; then pass "fails closed when Swift detected but no scanners"; else fail "fails closed when Swift detected but no scanners" "exit $EXIT (expected non-zero)"; fi
+echo "$OUTPUT" | assert_contains "Swift fail-closed message has persona" "Snyder"
 
 finish

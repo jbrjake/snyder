@@ -79,10 +79,22 @@ fi
 echo ""
 echo "Input variants:"
 
-touch "$TEST_TMPDIR/camel.py"
-echo '{"tool_input": {"filePath": "'"$TEST_TMPDIR/camel.py"'"}}' | "$SCRIPT" > /dev/null 2>&1
-EXIT=$?
-if [[ "$EXIT" -eq 0 ]]; then pass "reads filePath (camelCase) variant"; else fail "reads filePath variant" "exit $EXIT"; fi
+# P11-T03: Use content-based assertion to prove filePath is actually read
+if command -v ruff &>/dev/null; then
+    cat > "$TEST_TMPDIR/camel.py" << 'PYEOF'
+x  =   1
+PYEOF
+    BEFORE=$(cat "$TEST_TMPDIR/camel.py")
+    echo '{"tool_input": {"filePath": "'"$TEST_TMPDIR/camel.py"'"}}' | "$SCRIPT" > /dev/null 2>&1
+    AFTER=$(cat "$TEST_TMPDIR/camel.py")
+    if [[ "$BEFORE" != "$AFTER" ]]; then
+        pass "reads filePath (camelCase) and formats"
+    else
+        fail "filePath variant should trigger formatting" "file unchanged"
+    fi
+else
+    skip "filePath variant test" "ruff not installed"
+fi
 
 # --- Non-Python extensions (exit 0 even without formatters) ---
 

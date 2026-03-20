@@ -30,12 +30,10 @@ OUTPUT=$("$SCRIPT" "$TEST_TMPDIR" 2>&1)
 # The quality gate runs lint_project, type_check, and run_tests
 # With no detected languages, they should all produce some output
 # (even if just "all clean" messages)
-if echo "$OUTPUT" | grep -c "Snyder" | grep -qE '[2-9]|[0-9]{2}'; then
-    pass "multiple Snyder verdicts (sub-scripts ran)"
-else
-    # At minimum the gate verdict should appear
-    echo "$OUTPUT" | assert_contains "at least gate verdict present" "gate verdict"
-fi
+# P11-T08: Assert each sub-script produced output, not just a count of "Snyder"
+echo "$OUTPUT" | assert_contains "gate ran lint" "verdict"
+echo "$OUTPUT" | assert_contains "gate ran type check" "Types"
+echo "$OUTPUT" | assert_contains "gate produced final verdict" "gate verdict"
 
 # --- Script references ---
 

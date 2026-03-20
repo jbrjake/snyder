@@ -64,12 +64,13 @@ PYEOF
     OUTPUT=$(run_lint_hook "$TEST_TMPDIR/bad.py")
     EXIT=$?
     if [[ "$EXIT" -eq 0 ]]; then pass "Python lint exits 0 (never blocks)"; else fail "Python lint exits 0" "exit $EXIT"; fi
+    # P11-T04: bad.py has unused imports (F401) — ruff should always produce findings here
     if [[ -n "$OUTPUT" ]]; then
         echo "$OUTPUT" | assert_valid_json "Python lint output is valid JSON"
         echo "$OUTPUT" | assert_contains "output has additionalContext" "additionalContext"
         echo "$OUTPUT" | assert_contains "output has Snyder attribution" "Snyder"
     else
-        pass "Python file with no findings produces no output"
+        fail "bad.py should produce lint findings" "no output from ruff on file with unused imports"
     fi
 
     # Clean file should produce no output
@@ -94,9 +95,10 @@ import os, sys, json, re, math, collections, itertools, functools
 exec("print('evil')")
 eval("1+1")
 PYEOF
+    # P11-T05: Script always exits 0 by contract — assert that directly
     run_lint_hook "$TEST_TMPDIR/terrible.py" > /dev/null 2>&1
     EXIT=$?
-    if [[ "$EXIT" -ne 2 ]]; then pass "never exits 2 even with many violations"; else fail "should never exit 2" "exit $EXIT"; fi
+    if [[ "$EXIT" -eq 0 ]]; then pass "exits 0 even with many violations"; else fail "should always exit 0" "exit $EXIT"; fi
 else
     skip "never exits 2 test" "ruff not installed"
 fi
