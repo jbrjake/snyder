@@ -19,10 +19,15 @@ run_format_hook() {
 echo ""
 echo "Configuration:"
 
-touch "$TEST_TMPDIR/test.py"
-OUTPUT=$(SNYDER_FORMAT_ON_EDIT=false run_format_hook "$TEST_TMPDIR/test.py")
-EXIT=$?
-if [[ "$EXIT" -eq 0 ]]; then pass "SNYDER_FORMAT_ON_EDIT=false skips formatting"; else fail "SNYDER_FORMAT_ON_EDIT=false" "exit $EXIT"; fi
+# P7-019: Create ugly file, run with flag disabled, verify file is UNCHANGED
+cat > "$TEST_TMPDIR/config_test.py" << 'PYEOF'
+x  =   1
+y=2
+PYEOF
+BEFORE=$(cat "$TEST_TMPDIR/config_test.py")
+SNYDER_FORMAT_ON_EDIT=false run_format_hook "$TEST_TMPDIR/config_test.py" > /dev/null 2>&1
+AFTER=$(cat "$TEST_TMPDIR/config_test.py")
+if [[ "$BEFORE" == "$AFTER" ]]; then pass "SNYDER_FORMAT_ON_EDIT=false skips formatting (file unchanged)"; else fail "SNYDER_FORMAT_ON_EDIT=false should not format" "file was modified"; fi
 
 # --- Always exits 0 ---
 
