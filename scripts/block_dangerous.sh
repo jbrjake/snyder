@@ -20,6 +20,11 @@ if [[ -z "$COMMAND" ]]; then
     exit 0
 fi
 
+# P4-005: Collapse multiline commands to single line before matching.
+# Claude's Bash tool can send commands with \n which jq decodes to real newlines.
+# Line-by-line grep would miss "rm\n-rf /" split across lines.
+COMMAND=$(printf '%s' "$COMMAND" | tr '\n' ' ')
+
 # P3-002: Strip shell quotes for rm/sensitive-file target matching
 # Catches rm -rf "/", rm -rf '~', echo x > "/path/.env", etc.
 COMMAND_UNQUOTED=$(printf '%s\n' "$COMMAND" | tr -d "\"'")

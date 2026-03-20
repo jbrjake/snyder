@@ -329,6 +329,19 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks mv to ./path/.env"; else fail "blocks 
 EXIT=$(run_block_exit "echo x > ../secrets.yml")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks redirect to ../secrets.yml"; else fail "blocks redirect to ../secrets.yml" "exit $EXIT"; fi
 
+# --- P4-005: Multiline command bypass ---
+
+echo ""
+echo "Multiline bypass (P4-005):"
+
+# Multiline rm -rf / — newline between rm and -rf
+EXIT=$(printf '{"tool_input":{"command":"rm \\n-rf /"}}' | jq '.' | "$SCRIPT" > /dev/null 2>&1; echo $?)
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks multiline rm -rf /"; else fail "blocks multiline rm -rf /" "exit $EXIT"; fi
+
+# Multiline git push --force
+EXIT=$(printf '{"tool_input":{"command":"git push\\n--force origin main"}}' | jq '.' | "$SCRIPT" > /dev/null 2>&1; echo $?)
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks multiline git push --force"; else fail "blocks multiline git push --force" "exit $EXIT"; fi
+
 # --- P4-006: Key file protection via Bash ---
 
 echo ""
