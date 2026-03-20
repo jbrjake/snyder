@@ -9,14 +9,15 @@ source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 PROJECT_DIR="${1:-.}"
 FAILURES=0
 DETECTED_LANGUAGES=0
-RAN_CHECKER=false
+# P7-012: Per-language tracking — count languages with tools, not just a boolean
+RAN_COUNT=0
 STRICT="${SNYDER_STRICT_TYPES:-true}"
 
 # --- Python ---
 if _has_python_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v mypy &>/dev/null; then
-        RAN_CHECKER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Python: mypy ==="
         MYPY_ARGS=("$PROJECT_DIR")
         if [[ "$STRICT" == "true" ]]; then
@@ -29,7 +30,7 @@ if _has_python_project "$PROJECT_DIR"; then
             echo "PASS: mypy clean"
         fi
     elif command -v pyright &>/dev/null; then
-        RAN_CHECKER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Python: pyright ==="
         if ! pyright "$PROJECT_DIR" 2>&1; then
             FAILURES=$((FAILURES + 1))
@@ -47,7 +48,7 @@ fi
 if _has_go_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v go &>/dev/null; then
-        RAN_CHECKER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Go: go vet ==="
         if ! (cd "$PROJECT_DIR" && go vet ./... 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -63,7 +64,7 @@ fi
 if _has_rust_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v cargo &>/dev/null; then
-        RAN_CHECKER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Rust: cargo check ==="
         if ! (cd "$PROJECT_DIR" && cargo check 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -80,9 +81,9 @@ if _has_swift_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if [[ ! -f "$PROJECT_DIR/Package.swift" ]]; then
         echo "SKIP: Swift detected via xcodeproj but no Package.swift (xcodebuild required)"
-        RAN_CHECKER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
     elif command -v swift &>/dev/null; then
-        RAN_CHECKER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Swift: swift build (type check) ==="
         SWIFT_ARGS=(swift build)
         if [[ "$STRICT" == "true" ]]; then
@@ -102,9 +103,10 @@ if [[ $FAILURES -gt 0 ]]; then
     echo ""
     echo "Snyder says: $FAILURES type check(s) failed. Types don't lie, and neither do I."
     exit 1
-elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ "$RAN_CHECKER" == false ]]; then
+elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ $RAN_COUNT -lt $DETECTED_LANGUAGES ]]; then
     echo ""
-    echo "Snyder says: FAIL — $DETECTED_LANGUAGES language(s) detected but no type checkers installed. Snyder fails closed."
+    SKIPPED=$((DETECTED_LANGUAGES - RAN_COUNT))
+    echo "Snyder says: FAIL — $SKIPPED of $DETECTED_LANGUAGES language(s) had no type checker installed. Snyder fails closed."
     exit 1
 else
     echo ""

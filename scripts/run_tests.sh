@@ -7,7 +7,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 
 PROJECT_DIR="${1:-.}"
 FAILURES=0
-RAN_SOMETHING=false
+# P7-012: Per-language tracking — count languages with tools, not just a boolean
+RAN_COUNT=0
 DETECTED_LANGUAGES=0
 
 # --- Python ---
@@ -15,7 +16,7 @@ if _has_python_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v pytest &>/dev/null; then
         echo "=== Python: pytest ==="
-        RAN_SOMETHING=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         PYTEST_ARGS=("$PROJECT_DIR")
         # P3-009: Use python3, not python (bare python missing on modern macOS/Linux)
         if command -v coverage &>/dev/null || python3 -c "import pytest_cov" 2>/dev/null; then
@@ -29,7 +30,7 @@ if _has_python_project "$PROJECT_DIR"; then
         fi
     elif [[ -f "$PROJECT_DIR/manage.py" ]]; then
         echo "=== Python: Django test runner ==="
-        RAN_SOMETHING=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         # P3-009: Use python3, not python
         if ! (cd "$PROJECT_DIR" && python3 manage.py test 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -45,7 +46,7 @@ if _has_go_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v go &>/dev/null; then
         echo "=== Go: go test ==="
-        RAN_SOMETHING=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         if ! (cd "$PROJECT_DIR" && go test -race -cover ./... 2>&1); then
             FAILURES=$((FAILURES + 1))
             echo "FAIL: go test found failures"
@@ -60,7 +61,7 @@ if _has_rust_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v cargo &>/dev/null; then
         echo "=== Rust: cargo test ==="
-        RAN_SOMETHING=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         if ! (cd "$PROJECT_DIR" && cargo test 2>&1); then
             FAILURES=$((FAILURES + 1))
             echo "FAIL: cargo test found failures"
@@ -76,10 +77,10 @@ if _has_swift_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if [[ ! -f "$PROJECT_DIR/Package.swift" ]]; then
         echo "SKIP: Swift detected via xcodeproj but no Package.swift (xcodebuild required)"
-        RAN_SOMETHING=true
+        RAN_COUNT=$((RAN_COUNT + 1))
     elif command -v swift &>/dev/null; then
         echo "=== Swift: swift test ==="
-        RAN_SOMETHING=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         if ! (cd "$PROJECT_DIR" && swift test 2>&1); then
             FAILURES=$((FAILURES + 1))
             echo "FAIL: swift test found failures"
@@ -90,10 +91,14 @@ if _has_swift_project "$PROJECT_DIR"; then
 fi
 
 # --- Output ---
-if [[ "$RAN_SOMETHING" == false ]] && [[ $DETECTED_LANGUAGES -gt 0 ]]; then
+if [[ $RAN_COUNT -eq 0 ]] && [[ $DETECTED_LANGUAGES -gt 0 ]]; then
     echo "Snyder looked for tests in $DETECTED_LANGUAGES language(s). No test runner installed. Snyder fails closed."
     exit 1
-elif [[ "$RAN_SOMETHING" == false ]]; then
+elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ $RAN_COUNT -lt $DETECTED_LANGUAGES ]]; then
+    SKIPPED=$((DETECTED_LANGUAGES - RAN_COUNT))
+    echo "Snyder looked for tests: $SKIPPED of $DETECTED_LANGUAGES language(s) had no test runner. Snyder fails closed."
+    exit 1
+elif [[ $RAN_COUNT -eq 0 ]]; then
     echo "Snyder looked for tests. Found nothing. You do write tests, right? ...Right?"
     exit 0
 fi

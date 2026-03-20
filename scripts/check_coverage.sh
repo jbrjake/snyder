@@ -17,7 +17,8 @@ echo ""
 
 FAILURES=0
 DETECTED_LANGUAGES=0
-RAN_COVERAGE=false
+# P7-012: Per-language tracking — count languages with tools, not just a boolean
+RAN_COUNT=0
 
 # Additive cleanup: avoids trap clobbering when multiple temp files exist
 _CLEANUP_FILES=()
@@ -34,7 +35,7 @@ trap _cleanup EXIT
 if _has_python_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v coverage &>/dev/null; then
-        RAN_COVERAGE=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Python: coverage report ==="
         if [[ -f "$PROJECT_DIR/.coverage" ]]; then
             # P7-011: Run from PROJECT_DIR so coverage finds .coverage file
@@ -58,7 +59,7 @@ fi
 if _has_go_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v go &>/dev/null; then
-        RAN_COVERAGE=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Go: coverage ==="
         # P7-009: BSD mktemp requires X's at end of template — suffix prevents randomization
         COVER_TMP=$(mktemp "${TMPDIR:-/tmp}/snyder_cover_XXXXXX")
@@ -92,7 +93,7 @@ fi
 if _has_rust_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v cargo-tarpaulin &>/dev/null; then
-        RAN_COVERAGE=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Rust: tarpaulin coverage ==="
         if ! (cd "$PROJECT_DIR" && cargo tarpaulin --fail-under "$THRESHOLD" 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -101,7 +102,7 @@ if _has_rust_project "$PROJECT_DIR"; then
             echo "PASS: Rust coverage meets threshold"
         fi
     elif command -v cargo-llvm-cov &>/dev/null; then
-        RAN_COVERAGE=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Rust: llvm-cov coverage ==="
         if ! RESULT=$(cd "$PROJECT_DIR" && cargo llvm-cov --fail-under-lines "$THRESHOLD" 2>&1); then
             echo "$RESULT"
@@ -122,7 +123,7 @@ if _has_swift_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if [[ ! -f "$PROJECT_DIR/Package.swift" ]]; then
         echo "SKIP: Swift detected via xcodeproj but no Package.swift (xcodebuild required)"
-        RAN_COVERAGE=true
+        RAN_COUNT=$((RAN_COUNT + 1))
     elif command -v swift &>/dev/null; then
         echo "=== Swift: coverage ==="
         if (cd "$PROJECT_DIR" && swift test --enable-code-coverage 2>&1); then
@@ -138,7 +139,7 @@ if _has_swift_project "$PROJECT_DIR"; then
                         PERCENT=$(echo "$COV_OUTPUT" | tail -1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
                         if [[ -n "$PERCENT" ]]; then
                             # P3-025: Set RAN_COVERAGE only after successful parsing
-                            RAN_COVERAGE=true
+                            RAN_COUNT=$((RAN_COUNT + 1))
                             PERCENT_INT=${PERCENT%.*}
                             echo "Swift coverage: ${PERCENT}%"
                             if [[ "$PERCENT_INT" -lt "$THRESHOLD" ]]; then
@@ -179,9 +180,10 @@ if [[ $FAILURES -gt 0 ]]; then
     echo ""
     echo "Snyder's coverage verdict: Below threshold. Every untested line is a bug waiting to happen. I should know — I've seen them all."
     exit 1
-elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ "$RAN_COVERAGE" == false ]]; then
+elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ $RAN_COUNT -lt $DETECTED_LANGUAGES ]]; then
     echo ""
-    echo "Snyder's coverage verdict: FAIL — $DETECTED_LANGUAGES language(s) detected but no coverage tools installed. Snyder fails closed."
+    SKIPPED=$((DETECTED_LANGUAGES - RAN_COUNT))
+    echo "Snyder's coverage verdict: FAIL — $SKIPPED of $DETECTED_LANGUAGES language(s) had no coverage tool installed. Snyder fails closed."
     exit 1
 else
     echo ""

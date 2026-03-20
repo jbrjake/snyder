@@ -41,7 +41,7 @@ echo "x = 1" > "$TEST_TMPDIR/py_project/main.py"
 OUTPUT=$(PATH=/usr/bin:/bin "$SCRIPT" "$TEST_TMPDIR/py_project" 2>&1)
 EXIT=$?
 if [[ $EXIT -ne 0 ]]; then pass "fails closed when Python detected but no scanners"; else fail "fails closed when Python detected but no scanners" "exit $EXIT (expected non-zero)"; fi
-echo "$OUTPUT" | assert_contains "fail-closed message mentions languages detected" "detected"
+echo "$OUTPUT" | assert_contains "fail-closed message mentions languages" "language(s)"
 echo "$OUTPUT" | assert_contains "fail-closed message has persona" "Snyder"
 
 # Go project (needs go.mod for _has_go_project)

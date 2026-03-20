@@ -13,13 +13,15 @@ PROJECT_DIR="${1:-.}"
 source "$(dirname "${BASH_SOURCE[0]}")/_detect.sh"
 FAILURES=0
 DETECTED_LANGUAGES=0
-RAN_SCANNER=false
+# P7-012: Per-language tracking — count languages with tools, not just a boolean
+RAN_COUNT=0
 
 # --- Python ---
 if _has_python_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
+    _PY_RAN=false
     if command -v bandit &>/dev/null; then
-        RAN_SCANNER=true
+        _PY_RAN=true
         echo "=== Python: bandit ==="
         if ! bandit -r "$PROJECT_DIR" -ll 2>&1; then
             FAILURES=$((FAILURES + 1))
@@ -30,7 +32,7 @@ if _has_python_project "$PROJECT_DIR"; then
     fi
 
     if command -v pip-audit &>/dev/null; then
-        RAN_SCANNER=true
+        _PY_RAN=true
         echo "=== Python: pip-audit ==="
         if ! pip-audit 2>&1; then
             FAILURES=$((FAILURES + 1))
@@ -39,13 +41,15 @@ if _has_python_project "$PROJECT_DIR"; then
             echo "PASS: pip-audit clean"
         fi
     fi
+    [[ "$_PY_RAN" == true ]] && RAN_COUNT=$((RAN_COUNT + 1))
 fi
 
 # --- Go ---
 if _has_go_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
+    _GO_RAN=false
     if command -v gosec &>/dev/null; then
-        RAN_SCANNER=true
+        _GO_RAN=true
         echo "=== Go: gosec ==="
         if ! (cd "$PROJECT_DIR" && gosec ./... 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -56,7 +60,7 @@ if _has_go_project "$PROJECT_DIR"; then
     fi
 
     if command -v govulncheck &>/dev/null; then
-        RAN_SCANNER=true
+        _GO_RAN=true
         echo "=== Go: govulncheck ==="
         if ! (cd "$PROJECT_DIR" && govulncheck ./... 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -65,13 +69,14 @@ if _has_go_project "$PROJECT_DIR"; then
             echo "PASS: govulncheck clean"
         fi
     fi
+    [[ "$_GO_RAN" == true ]] && RAN_COUNT=$((RAN_COUNT + 1))
 fi
 
 # --- Rust ---
 if _has_rust_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v cargo-deny &>/dev/null; then
-        RAN_SCANNER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Rust: cargo-deny ==="
         if ! (cd "$PROJECT_DIR" && cargo deny check 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -80,7 +85,7 @@ if _has_rust_project "$PROJECT_DIR"; then
             echo "PASS: cargo-deny clean"
         fi
     elif command -v cargo-audit &>/dev/null; then
-        RAN_SCANNER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Rust: cargo-audit ==="
         if ! (cd "$PROJECT_DIR" && cargo audit 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -95,7 +100,7 @@ fi
 if _has_swift_project "$PROJECT_DIR"; then
     DETECTED_LANGUAGES=$((DETECTED_LANGUAGES + 1))
     if command -v periphery &>/dev/null; then
-        RAN_SCANNER=true
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Swift: periphery (dead code) ==="
         if ! (cd "$PROJECT_DIR" && periphery scan --strict 2>&1); then
             FAILURES=$((FAILURES + 1))
@@ -111,9 +116,10 @@ if [[ $FAILURES -gt 0 ]]; then
     echo ""
     echo "Snyder's security report: $FAILURES scanner(s) found issues. You want to ship vulnerabilities? Not while I'm here."
     exit 1
-elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ "$RAN_SCANNER" == false ]]; then
+elif [[ $DETECTED_LANGUAGES -gt 0 ]] && [[ $RAN_COUNT -lt $DETECTED_LANGUAGES ]]; then
     echo ""
-    echo "Snyder's security report: FAIL — $DETECTED_LANGUAGES language(s) detected but no security scanners installed. Snyder fails closed."
+    SKIPPED=$((DETECTED_LANGUAGES - RAN_COUNT))
+    echo "Snyder's security report: FAIL — $SKIPPED of $DETECTED_LANGUAGES language(s) had no scanner installed. Snyder fails closed."
     exit 1
 else
     echo ""
