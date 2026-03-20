@@ -74,18 +74,21 @@ _SHELL_PAT='(sudo\s+)?((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node)'
 # R2-001: download-then-execute with same interpreter set
 # P7-006: Include source and . (dot-source) as execution methods
 # P8-003: Include sudo for download-then-execute
-_EXEC_PAT='(sudo\s+)?((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node|source|\.)\s'
+# P11-S04: Add exec and eval as execution methods
+_EXEC_PAT='(sudo\s+)?((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node|source|\.|exec|eval)\s'
 if printf '%s\n' "$COMMAND" | grep -qE "curl\s.*\|\s*(${_SHELL_PAT})|wget\s.*\|\s*(${_SHELL_PAT})"; then
     DENIED="Piping remote content to shell. Snyder says: Running untrusted code from the internet? What are you, a junior dev in 2015?"
 # P7-005: Check && and ; separators between download and execute
 # P8-006: Match long-form --output/--output-document as well as -o/-O
-elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*(-o|--output)\s+\S+.*(&&|;)\s*${_EXEC_PAT}|wget\s.*(-O|--output-document(=|\s+))\S+.*(&&|;)\s*${_EXEC_PAT}"; then
+# P11-S01: wget -O needs \s+ after -O (space between flag and filename)
+elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*(-o|--output)\s+\S+.*(&&|;)\s*${_EXEC_PAT}|wget\s.*(-O\s+|--output-document(=|\s+))\S+.*(&&|;)\s*${_EXEC_PAT}"; then
     DENIED="Download-then-execute. Snyder says: Downloading and running in one command? I see what you're doing. Denied."
 fi
 
 # --- chmod 777 ---
 # P7-002: Match octal prefix 0777 as well as 777
-if printf '%s\n' "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?0?777'; then
+# P11-S03: Match any number of leading zeros (00777, 000777, etc.)
+if printf '%s\n' "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?0*777'; then
     DENIED="chmod 777. Snyder says: World-writable permissions. Might as well leave the front door open with a sign that says 'rob me'."
 fi
 
@@ -98,7 +101,8 @@ fi
 # P7-004: Match bare secrets/.secrets (without requiring a dot after)
 _SENSITIVE='(\S*\.env\b|\S*\.env\.|\S*credentials\b|\S*secrets\b|\S*\.secrets\b|\S*\.secret\b|\S*\.pem\b|\S*\.key\b|\S*id_rsa\b|\S*id_ed25519\b|\S*id_ecdsa\b|\S*\.keystore\b|\S*\.jks\b|\S*\.p12\b|\S*authorized_keys\b|\S*master\.key\b)'
 # R5-001: Exclude .env.example/.env.sample/.env.template (documentation files)
-_SENSITIVE_EXCLUDE='\.env\.(example|sample|template)\b'
+# P11-S02: Anchor to end — prevent .env.example/ directory in path from bypassing checks
+_SENSITIVE_EXCLUDE='\.env\.(example|sample|template)(\s|$)'
 # P4-004: Case-insensitive matching for macOS APFS
 if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*${_SENSITIVE}" && ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*\S*${_SENSITIVE_EXCLUDE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
