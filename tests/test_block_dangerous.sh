@@ -360,6 +360,13 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks redirect to .pem file"; else fail "blo
 EXIT=$(run_block_exit "echo x > .ENV")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks redirect to .ENV (uppercase)"; else fail "blocks redirect to .ENV" "exit $EXIT"; fi
 
+# R5-001: .env.example should be allowed
+EXIT=$(run_block_exit "echo x > .env.example")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows redirect to .env.example"; else fail "allows redirect to .env.example" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "cp template .env.sample")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows cp to .env.sample"; else fail "allows cp to .env.sample" "exit $EXIT"; fi
+
 # --- P3-007: Curl to zsh/python + download-then-execute ---
 
 echo ""

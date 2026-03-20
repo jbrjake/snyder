@@ -87,13 +87,17 @@ fi
 # P3-013: Catch sed -i targeting sensitive files
 # P4-006: Sync with block_sensitive_write.sh — include key files, case-insensitive
 _SENSITIVE='(\S*\.env\b|\S*\.env\.|\S*credentials\b|\S*secrets\.|\S*\.pem\b|\S*\.key\b|\S*id_rsa\b|\S*id_ed25519\b|\S*id_ecdsa\b|\S*\.keystore\b|\S*authorized_keys\b|\S*master\.key\b)'
+# R5-001: Exclude .env.example/.env.sample/.env.template (documentation files)
+_SENSITIVE_EXCLUDE='\.env\.(example|sample|template)\b'
 # P4-004: Case-insensitive matching for macOS APFS
-if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*${_SENSITIVE}"; then
+if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*${_SENSITIVE}" && ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*\S*${_SENSITIVE_EXCLUDE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+\S+\s+${_SENSITIVE}" || printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}"; then
-    DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}"; then
-    DENIED="In-place edit of sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+elif ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "${_SENSITIVE_EXCLUDE}"; then
+    if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+\S+\s+${_SENSITIVE}" || printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}"; then
+        DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+    elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}"; then
+        DENIED="In-place edit of sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+    fi
 fi
 
 # --- git reset --hard ---
