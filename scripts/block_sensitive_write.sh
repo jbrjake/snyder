@@ -39,7 +39,7 @@ case "$BASENAME_LOWER" in
     .env|.env.*)
         DENIED="Direct write to $BASENAME. Snyder says: Hands off the environment files. Those are above your pay grade."
         ;;
-    credentials|credentials.*|.credentials)
+    credentials|credentials.*|.credentials|.credentials.*)
         DENIED="Direct write to $BASENAME. Snyder says: Credentials files are not something you casually overwrite."
         ;;
     secrets|secrets.*|.secrets|.secrets.*|*.secret)

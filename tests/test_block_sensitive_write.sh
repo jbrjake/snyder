@@ -40,6 +40,13 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to .env.production"; else fail "
 EXIT=$(run_write_exit "credentials")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to credentials"; else fail "blocks write to credentials" "exit $EXIT"; fi
 
+# P8-F2: .credentials.* (hidden credentials files with extensions)
+EXIT=$(run_write_exit ".credentials.json")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to .credentials.json"; else fail "blocks write to .credentials.json" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit ".credentials.yml")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to .credentials.yml"; else fail "blocks write to .credentials.yml" "exit $EXIT"; fi
+
 EXIT=$(run_write_exit "/etc/secrets.yml")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to secrets.yml"; else fail "blocks write to secrets.yml" "exit $EXIT"; fi
 

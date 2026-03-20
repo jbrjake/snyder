@@ -125,6 +125,8 @@ if _has_swift_project "$PROJECT_DIR"; then
         echo "SKIP: Swift detected via xcodeproj but no Package.swift (xcodebuild required)"
         RAN_COUNT=$((RAN_COUNT + 1))
     elif command -v swift &>/dev/null; then
+        # P8-007: Increment RAN_COUNT at entry — the tool IS installed regardless of outcome
+        RAN_COUNT=$((RAN_COUNT + 1))
         echo "=== Swift: coverage ==="
         if (cd "$PROJECT_DIR" && swift test --enable-code-coverage 2>&1); then
             BIN_PATH=$(cd "$PROJECT_DIR" && swift build --show-bin-path 2>/dev/null)
@@ -138,8 +140,6 @@ if _has_swift_project "$PROJECT_DIR"; then
                         echo "$COV_OUTPUT"
                         PERCENT=$(echo "$COV_OUTPUT" | tail -1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
                         if [[ -n "$PERCENT" ]]; then
-                            # P3-025: Set RAN_COVERAGE only after successful parsing
-                            RAN_COUNT=$((RAN_COUNT + 1))
                             PERCENT_INT=${PERCENT%.*}
                             echo "Swift coverage: ${PERCENT}%"
                             if [[ "$PERCENT_INT" -lt "$THRESHOLD" ]]; then

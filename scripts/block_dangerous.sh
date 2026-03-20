@@ -50,9 +50,10 @@ fi
 # Dangerous targets: /, /*, ., .., ../.., ~, *
 # P3-002: Use quote-stripped command for rm target matching
 _RM_TARGETS='(/(\s|$|\*)|\*(\s|$)|\.\.(/\.\.)*(\s|$)|\.(\s|$)|~(\s|$))'
-if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)[a-z]*\s+${_RM_TARGETS}"; then
+# P8-001: Case-insensitive flag matching — rm -Rf is POSIX canonical on macOS
+if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+(-[a-zA-Z]*[rR][a-zA-Z]*[fF]|-[a-zA-Z]*[fF][a-zA-Z]*[rR])[a-zA-Z]*\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+(-r\s+-f|-f\s+-r)\s+${_RM_TARGETS}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "rm\s+(-r\s+-f|-f\s+-r)\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
 elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+--recursive\s+--force\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
@@ -68,14 +69,17 @@ fi
 # --- Curl/wget pipe to shell ---
 # BH-012: Catch sudo before shell
 # P3-007: Catch zsh, python, perl, ruby, node as pipe targets + download-then-execute
-_SHELL_PAT='(sudo\s+)?(ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node'
+# P8-003: sudo applies to ALL interpreters, not just sh variants
+_SHELL_PAT='(sudo\s+)?((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node)'
 # R2-001: download-then-execute with same interpreter set
 # P7-006: Include source and . (dot-source) as execution methods
-_EXEC_PAT='((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node|source|\.)\s'
+# P8-003: Include sudo for download-then-execute
+_EXEC_PAT='(sudo\s+)?((ba|z|da|fi|c|k)?sh|python[23]?|perl|ruby|node|source|\.)\s'
 if printf '%s\n' "$COMMAND" | grep -qE "curl\s.*\|\s*(${_SHELL_PAT})|wget\s.*\|\s*(${_SHELL_PAT})"; then
     DENIED="Piping remote content to shell. Snyder says: Running untrusted code from the internet? What are you, a junior dev in 2015?"
 # P7-005: Check && and ; separators between download and execute
-elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*-o\s+\S+.*(&&|;)\s*${_EXEC_PAT}|wget\s.*-O\s+\S+.*(&&|;)\s*${_EXEC_PAT}"; then
+# P8-006: Match long-form --output/--output-document as well as -o/-O
+elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*(-o|--output)\s+\S+.*(&&|;)\s*${_EXEC_PAT}|wget\s.*(-O|--output-document(=|\s+))\S+.*(&&|;)\s*${_EXEC_PAT}"; then
     DENIED="Download-then-execute. Snyder says: Downloading and running in one command? I see what you're doing. Denied."
 fi
 
@@ -98,13 +102,17 @@ _SENSITIVE_EXCLUDE='\.env\.(example|sample|template)\b'
 # P4-004: Case-insensitive matching for macOS APFS
 if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*${_SENSITIVE}" && ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*\S*${_SENSITIVE_EXCLUDE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-# P7-001: Per-destination exclude — check if the DESTINATION (not source) is an excluded pattern.
-# Previous code checked the whole command, so `cp .env.example .env` was skipped because .env.example matched the exclude.
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+\S+\s+${_SENSITIVE}" && \
-     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+\S+\s+\S*${_SENSITIVE_EXCLUDE}"; then
+# P7-001: Per-destination exclude — check the DESTINATION, not the whole command.
+# P8-002: Use (\S+\s+)* to consume flags before source/destination args.
+# P8-005: tee exclude uses same flag-consuming pattern.
+# Block pattern uses (\S+\s+)* (zero+) to catch "cp .env" and "cp -v src .env".
+# Exclude pattern uses (\S+\s+)+ (one+) so it can't skip to the source and must
+# consume at least one arg+space before checking the exclude target.
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+(\S+\s+)*${_SENSITIVE}" && \
+     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+(\S+\s+)+\S*${_SENSITIVE_EXCLUDE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
 elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}" && \
-     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+\S*${_SENSITIVE_EXCLUDE}(\s|$)"; then
+     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)+\S*${_SENSITIVE_EXCLUDE}(\s|$)"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
 elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}" && \
      ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*\S*${_SENSITIVE_EXCLUDE}"; then

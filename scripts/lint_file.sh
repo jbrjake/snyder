@@ -71,7 +71,8 @@ case "$EXT" in
                 fi
             done
             if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
-                FINDINGS=$(cd "$PROJECT_DIR" && cargo clippy --message-format=short 2>&1 | grep "^warning\|^error" || true)
+                # P8-004: Use grep -E — BSD grep (macOS) doesn't support BRE \| alternation
+                FINDINGS=$(cd "$PROJECT_DIR" && cargo clippy --message-format=short 2>&1 | grep -E "^warning|^error" || true)
             fi
         fi
         ;;
