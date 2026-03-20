@@ -126,6 +126,14 @@ if [[ $? -eq 0 ]]; then pass "scope with hyphen accepted"; else fail "scope with
 echo "feat(my_scope): something" | "$SCRIPT" > /dev/null 2>&1
 if [[ $? -eq 0 ]]; then pass "scope with underscore accepted"; else fail "scope with underscore"; fi
 
+# P11-D02: Scope with dot (monorepo convention)
+echo "fix(api.v2): something" | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass "scope with dot accepted"; else fail "scope with dot"; fi
+
+# P11-D02: Scope with slash (multi-module convention)
+echo "feat(cmd/server): something" | "$SCRIPT" > /dev/null 2>&1
+if [[ $? -eq 0 ]]; then pass "scope with slash accepted"; else fail "scope with slash"; fi
+
 # Breaking change marker (BH-019)
 echo "feat!: breaking change" | "$SCRIPT" > /dev/null 2>&1
 if [[ $? -eq 0 ]]; then pass "feat!: breaking change accepted"; else fail "feat!: breaking change"; fi

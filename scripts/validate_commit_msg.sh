@@ -24,7 +24,8 @@ fi
 # type(optional-scope): description
 # Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
 # P4-007: Require at least one non-whitespace character in description
-PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_-]+\))?!?: [^ ].*'
+# P11-D02: Allow dots and slashes in scope (valid per Conventional Commits spec, common in monorepos)
+PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: [^ ].*'
 
 FIRST_LINE=$(printf '%s\n' "$COMMIT_MSG" | head -1)
 

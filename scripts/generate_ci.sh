@@ -50,7 +50,7 @@ permissions:
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
 jobs:
 HEADER
@@ -257,7 +257,7 @@ cat >> "$OUTPUT_FILE" << SWIFT
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - run: swift test -Xswiftc -warnings-as-errors
+      - run: swift test --parallel --enable-code-coverage ${_SWIFT_BUILD_FLAGS}
 
   swift-lint:
     runs-on: macos-15

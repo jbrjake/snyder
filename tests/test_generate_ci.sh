@@ -94,7 +94,9 @@ echo "$CI" | assert_contains "has swift-lint job" "swift-lint"
 echo "$CI" | assert_contains "swift uses macos-15" "macos-15"
 echo "$CI" | assert_contains "warnings-as-errors flag" "warnings-as-errors"
 echo "$CI" | assert_contains "strict concurrency" "strict-concurrency"
-echo "$CI" | assert_contains "swift test has warnings-as-errors" "swift test -Xswiftc -warnings-as-errors"
+# P11-D01/D03: swift test now uses _SWIFT_BUILD_FLAGS + --parallel --enable-code-coverage
+echo "$CI" | assert_contains "swift test has parallel" "swift test --parallel"
+echo "$CI" | assert_contains "swift test has coverage" "enable-code-coverage"
 
 # --- Coverage threshold ---
 
