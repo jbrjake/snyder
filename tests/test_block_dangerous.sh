@@ -367,6 +367,16 @@ if [[ "$EXIT" -eq 0 ]]; then pass "allows redirect to .env.example"; else fail "
 EXIT=$(run_block_exit "cp template .env.sample")
 if [[ "$EXIT" -eq 0 ]]; then pass "allows cp to .env.sample"; else fail "allows cp to .env.sample" "exit $EXIT"; fi
 
+# P7-001: cp/mv from excluded source to sensitive destination must BLOCK
+EXIT=$(run_block_exit "cp .env.example .env")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks cp .env.example .env"; else fail "blocks cp .env.example .env" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "mv .env.template .env")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks mv .env.template .env"; else fail "blocks mv .env.template .env" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "sed -i s/old/new/ .env.example")
+if [[ "$EXIT" -eq 0 ]]; then pass "allows sed -i on .env.example"; else fail "allows sed -i on .env.example" "exit $EXIT"; fi
+
 # --- P3-007: Curl to zsh/python + download-then-execute ---
 
 echo ""

@@ -92,12 +92,17 @@ _SENSITIVE_EXCLUDE='\.env\.(example|sample|template)\b'
 # P4-004: Case-insensitive matching for macOS APFS
 if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*${_SENSITIVE}" && ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*\S*${_SENSITIVE_EXCLUDE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-elif ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "${_SENSITIVE_EXCLUDE}"; then
-    if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+\S+\s+${_SENSITIVE}" || printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}"; then
-        DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-    elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}"; then
-        DENIED="In-place edit of sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-    fi
+# P7-001: Per-destination exclude — check if the DESTINATION (not source) is an excluded pattern.
+# Previous code checked the whole command, so `cp .env.example .env` was skipped because .env.example matched the exclude.
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+\S+\s+${_SENSITIVE}" && \
+     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+\S+\s+\S*${_SENSITIVE_EXCLUDE}"; then
+    DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}" && \
+     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+\S*${_SENSITIVE_EXCLUDE}(\s|$)"; then
+    DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*${_SENSITIVE}" && \
+     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i|--in-place)\s+.*\S*${_SENSITIVE_EXCLUDE}"; then
+    DENIED="In-place edit of sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
 fi
 
 # --- git reset --hard ---
