@@ -46,9 +46,11 @@ All scripts are in `scripts/`, all executable (except `_detect.sh`, which is sou
 **Formatter hooks** (PostToolUse) degrade gracefully — exit 0 if the formatter is not installed. **Quality gate scripts** (lint, type check, test, security scan) fail closed — if a language is detected but no tool is available, they exit non-zero.
 
 **Hook scripts** (read JSON from stdin via `jq`):
-- `format_file.sh` — PostToolUse (Edit/MultiEdit/Write), reads `tool_input.file_path`, dispatches to ruff/gofumpt/rustfmt/swift-format. Always exits 0.
-- `lint_file.sh` — PostToolUse (Edit/MultiEdit/Write), same input. Returns findings via `additionalContext` JSON. Never exits 2.
-- `block_dangerous.sh` — PreToolUse, reads `tool_input.command`. Exits 2 with `permissionDecision: "deny"` for dangerous patterns.
+- `format_file.sh` — PostToolUse (Edit/MultiEdit/Write/NotebookEdit), reads `tool_input.file_path`, dispatches to ruff/gofumpt/rustfmt/swift-format. Always exits 0.
+- `lint_file.sh` — PostToolUse (Edit/MultiEdit/Write/NotebookEdit), same input. Returns findings via `additionalContext` JSON. Never exits 2.
+- `post_bash_format.sh` — PostToolUse (Bash), reads `tool_input.command`, detects file-creation patterns (`>`, `tee`), formats target file. Always exits 0.
+- `block_dangerous.sh` — PreToolUse (Bash), reads `tool_input.command`. Exits 2 with `permissionDecision: "deny"` for dangerous patterns.
+- `block_sensitive_write.sh` — PreToolUse (Write/Edit/MultiEdit/NotebookEdit), reads `tool_input.file_path`. Exits 2 for writes to `.env`/credentials/secrets/keys.
 
 **Standalone scripts** (take project directory as `$1`, default `.`):
 - `detect_languages.sh`, `lint_project.sh`, `type_check.sh`, `security_scan.sh`, `check_secrets.sh`, `run_tests.sh`, `check_coverage.sh`, `setup_project.sh`, `generate_ci.sh`, `quality_gate.sh`

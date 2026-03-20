@@ -16,3 +16,6 @@ If the user provides arguments like "lint", "types", or "tests", run only the sp
 - `lint` → `${CLAUDE_PLUGIN_ROOT}/scripts/lint_project.sh`
 - `types` → `${CLAUDE_PLUGIN_ROOT}/scripts/type_check.sh`
 - `tests` → `${CLAUDE_PLUGIN_ROOT}/scripts/run_tests.sh`
+- `security` → `${CLAUDE_PLUGIN_ROOT}/scripts/security_scan.sh`
+- `coverage` → `${CLAUDE_PLUGIN_ROOT}/scripts/check_coverage.sh`
+- `secrets` → `${CLAUDE_PLUGIN_ROOT}/scripts/check_secrets.sh`
