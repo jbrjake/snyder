@@ -60,6 +60,16 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to .secrets.json"; else fail "bl
 EXIT=$(run_write_exit "app.secret")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to app.secret"; else fail "blocks write to app.secret" "exit $EXIT"; fi
 
+# P15-S04: Wider patterns — match credentials/secrets anywhere in basename
+EXIT=$(run_write_exit "db_credentials")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to db_credentials"; else fail "blocks write to db_credentials" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit "client_secrets.json")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to client_secrets.json"; else fail "blocks write to client_secrets.json" "exit $EXIT"; fi
+
+EXIT=$(run_write_exit "vault_secrets.yml")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to vault_secrets.yml"; else fail "blocks write to vault_secrets.yml" "exit $EXIT"; fi
+
 EXIT=$(run_write_exit "id_rsa")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks write to id_rsa"; else fail "blocks write to id_rsa" "exit $EXIT"; fi
 

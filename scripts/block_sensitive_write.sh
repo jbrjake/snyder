@@ -39,10 +39,11 @@ case "$BASENAME_LOWER" in
     .env|.env.*)
         DENIED="Direct write to $BASENAME. Snyder says: Hands off the environment files. Those are above your pay grade."
         ;;
-    credentials|credentials.*|.credentials|.credentials.*)
+    # P15-S04: Match credentials/secrets anywhere in basename (synced with block_dangerous.sh)
+    *credentials|*credentials.*)
         DENIED="Direct write to $BASENAME. Snyder says: Credentials files are not something you casually overwrite."
         ;;
-    secrets|secrets.*|.secrets|.secrets.*|*.secret)
+    *secrets|*secrets.*|*.secret)
         DENIED="Direct write to $BASENAME. Snyder says: The secrets file is called that for a reason. Denied."
         ;;
     id_rsa|id_ed25519|id_ecdsa|*.pem|*.key|*.keystore|*.jks|*.p12|authorized_keys|master.key)
