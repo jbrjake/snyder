@@ -76,14 +76,14 @@ if _has_go_project "$PROJECT_DIR"; then
                 echo "FAIL: Could not parse Go coverage percentage"
                 FAILURES=$((FAILURES + 1))
             else
-            PERCENT_INT=${PERCENT%.*}
-            echo "Go coverage: ${PERCENT}%"
-            if [[ "$PERCENT_INT" -lt "$THRESHOLD" ]]; then
-                FAILURES=$((FAILURES + 1))
-                echo "FAIL: Go coverage ${PERCENT}% < ${THRESHOLD}%"
-            else
-                echo "PASS: Go coverage meets threshold"
-            fi
+                PERCENT_INT=${PERCENT%.*}
+                echo "Go coverage: ${PERCENT}%"
+                if [[ "$PERCENT_INT" -lt "$THRESHOLD" ]]; then
+                    FAILURES=$((FAILURES + 1))
+                    echo "FAIL: Go coverage ${PERCENT}% < ${THRESHOLD}%"
+                else
+                    echo "PASS: Go coverage meets threshold"
+                fi
             fi
         # P11-Q02: Fail-closed when cover profile is empty (no test files in packages)
         else
