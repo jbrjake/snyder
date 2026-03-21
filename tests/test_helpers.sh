@@ -45,22 +45,6 @@ teardown_test_env() {
 # Run on exit
 trap teardown_test_env EXIT
 
-# Assert that a command exits with expected code
-# Usage: assert_exit_code <expected> <description> <command...>
-assert_exit_code() {
-    local expected="$1"
-    local desc="$2"
-    shift 2
-    local actual
-    "$@" > /dev/null 2>&1
-    actual=$?
-    if [[ "$actual" -eq "$expected" ]]; then
-        pass "$desc"
-    else
-        fail "$desc" "expected exit $expected, got $actual"
-    fi
-}
-
 # Assert that stdout contains a string
 # Usage: echo "output" | assert_contains "description" "expected substring"
 assert_contains() {

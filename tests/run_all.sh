@@ -12,6 +12,8 @@ echo "================="
 echo ""
 
 for test_file in "$TESTS_DIR"/test_*.sh; do
+    # P15-004: Skip test_helpers.sh — it's sourced by other tests, not a suite
+    [[ "$(basename "$test_file")" == "test_helpers.sh" ]] && continue
     echo ""
     bash "$test_file"
     EXIT=$?

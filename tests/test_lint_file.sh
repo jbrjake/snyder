@@ -19,12 +19,24 @@ run_lint_hook() {
 echo ""
 echo "Configuration:"
 
-OUTPUT=$(SNYDER_LINT_ON_EDIT=false run_lint_hook "$TEST_TMPDIR/test.py")
-EXIT=$?
-if [[ "$EXIT" -eq 0 ]] && [[ -z "$OUTPUT" ]]; then
-    pass "SNYDER_LINT_ON_EDIT=false skips linting"
+# P15-001: Use a real file with lint issues to prove config gate works
+if command -v ruff &>/dev/null; then
+    cat > "$TEST_TMPDIR/config_test.py" << 'PYEOF'
+import os
+import sys
+x = 1
+PYEOF
+    # With lint ON, this file should produce findings
+    OUTPUT_ON=$(run_lint_hook "$TEST_TMPDIR/config_test.py")
+    # With lint OFF, should produce no output
+    OUTPUT_OFF=$(SNYDER_LINT_ON_EDIT=false run_lint_hook "$TEST_TMPDIR/config_test.py")
+    if [[ -n "$OUTPUT_ON" ]] && [[ -z "$OUTPUT_OFF" ]]; then
+        pass "SNYDER_LINT_ON_EDIT=false skips linting (verified with bad file)"
+    else
+        fail "SNYDER_LINT_ON_EDIT=false skips linting" "on='$OUTPUT_ON' off='$OUTPUT_OFF'"
+    fi
 else
-    fail "SNYDER_LINT_ON_EDIT=false skips linting" "exit=$EXIT output=$OUTPUT"
+    skip "lint config test" "ruff not installed"
 fi
 
 # --- Edge cases ---

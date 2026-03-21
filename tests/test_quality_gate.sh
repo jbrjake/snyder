@@ -34,6 +34,8 @@ OUTPUT=$("$SCRIPT" "$TEST_TMPDIR" 2>&1)
 # P12-T01: Use "All clean" which is unique to lint_project.sh success output
 echo "$OUTPUT" | assert_contains "gate ran lint" "All clean"
 echo "$OUTPUT" | assert_contains "gate ran type check" "Types"
+# P15-010: Verify run_tests.sh produced output
+echo "$OUTPUT" | assert_contains "gate ran tests" "tests"
 echo "$OUTPUT" | assert_contains "gate produced final verdict" "gate verdict"
 
 # --- Script references ---
