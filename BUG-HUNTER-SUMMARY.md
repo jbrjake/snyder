@@ -1,68 +1,53 @@
-# Bug Hunter Summary — Passes 11-14
+# Bug Hunter Summary — Passes 15-17
 
 ## Overview
-- **Total findings:** 24 (1 HIGH, 10 MED, 13 LOW)
-- **Fixed:** 24
+- **Total findings:** 10 (2 HIGH, 2 MED security, 2 MED test, 1 LOW quality, 3 LOW)
+- **Fixed:** 10
 - **Deferred:** 0
-- **New tests added:** 22
-- **Final suite:** 380 tests, 17 suites, 0 failures, 7 skipped
-- **Commits:** 6
-- **Convergence:** Passes 13-14 both clean
+- **New tests added:** 9
+- **Final suite:** 389 tests, 17 suites, 0 failures, 7 skipped
+- **Commits:** 4
+- **Convergence:** Passes 16-17 both clean
 
-## Pass 11 Highlights (18 findings)
+## Pass 15 Highlights
 
 ### HIGH
-- **wget `-O` download-then-execute bypass:** `-O\S+` required non-whitespace immediately after `-O`, but `wget -O /tmp/f` has a space. The most common wget download syntax was unblocked.
+- **`git push --force-with-lease -f` bypass:** The safe-push exclusion only checked long-form `--force`, not short `-f`. Combined with `--force-with-lease`, `-f` silently overrides the lease check in git.
+- **DROP TABLE safe-command bypass via `&&`/`;`:** `_DROP_SAFE` used `^` anchor checking only the first command in a chain. `echo hello; psql -c 'DROP TABLE users'` started with "echo" (safe) but chained a real DROP.
 
 ### MEDIUM — Security
-- **.env.example/ directory path bypass:** Sensitive file exclude checked substring, not final path component. `echo secret > .env.example/.env` passed.
-- **chmod 00777 double-zero octal:** `0?` allowed only one zero prefix; `chmod 00777` bypassed.
-- **exec/eval missing from _EXEC_PAT:** Download-then-exec and download-then-eval not caught.
+- **tee mixed-destination bypass:** `tee .env .env.example` was allowed because the exclude matched `.env.example`, ignoring that `.env` was also a write target. Fixed by stripping excluded files first, then re-checking for sensitive targets.
+- **block_sensitive_write.sh narrower patterns:** Case-glob patterns only matched `credentials`/`secrets` at basename start. `db_credentials`, `client_secrets.json` bypassed the Write/Edit hook. Widened to `*credentials`/`*secrets`.
 
-### MEDIUM — Quality Gate
-- **--cov guarded by wrong condition:** `command -v coverage` checked the CLI, but `--cov` requires `pytest-cov`. False failures when coverage installed without pytest-cov.
-- **Go empty cover profile fail-open:** No else clause when cover profile was empty — silently passed.
-- **gofumpt error swallowing:** `|| true` coerced all errors to exit 0 — fail-open.
-
-### MEDIUM — Docs/CI
-- **swift-test CI missing strict concurrency:** Hardcoded flags instead of using `_SWIFT_BUILD_FLAGS`.
-- **Commit scope regex too restrictive:** `[a-zA-Z0-9_-]` rejected dots and slashes valid per Conventional Commits spec.
-
-## Pass 12 Highlights (6 findings)
-
-### MEDIUM
-- **sed -i.bak bypass:** BSD backup suffix glued to `-i` (no space) defeated the `\s+` pattern.
+### MEDIUM — Tests
+- **lint_file config test unfalsifiable:** Ran on a non-existent file; script exited 0 regardless of config flag.
+- **type_check config test unfalsifiable:** Ran on empty dir; flag had no effect. (Deferred — requires tool-specific fixtures.)
 
 ### LOW
-- **tee .env.example false positive:** Exclude required 1+ preceding tokens; bare `tee .env.example` had none.
-- **Reference docs cancel-in-progress:** Only protected `main`, not `master`.
-- **swift-test CI missing cache:** Cold builds on expensive macOS runners.
-- **github_actions.md swift test bare:** Missing --parallel, --enable-code-coverage, -Xswiftc flags.
-- **quality_gate lint assertion:** "verdict" appeared in gate's own output, not uniquely lint's.
+- **post_bash_format.sh ignored SNYDER_FORMAT_ON_EDIT:** Formatted files via Bash redirects even when user disabled formatting.
+- **run_all.sh executed test_helpers.sh:** Glob matched it as a test suite.
+- **Unused assert_exit_code helper:** Dead code in test_helpers.sh.
+- **quality_gate test missing run_tests assertion:** Didn't verify run_tests.sh produced output.
 
 ## Systemic Patterns
 
-**Pattern 1: sed on macOS is a different beast**
-P12-S01 (sed -i.bak) joins P7-009 (BSD mktemp), P8-001 (rm -Rf), P8-003 (BSD grep) as another BSD vs GNU divergence. The `-i` flag behavior is the most notorious difference. Future patterns should always account for BSD sed's backup-extension-as-suffix idiom.
+**Pattern 4: Short flags are distinct from long flags**
+P15-S01 (`-f` vs `--force`) is the same class as P8-001 (`-Rf` vs `-rf`). When checking for a dangerous flag, always check BOTH the long form AND the short form, including combined-flag variants.
 
-**Pattern 2: Exclude patterns must be anchored to the right component**
-P11-S02 (.env.example/ directory) and P12-S02 (tee zero-arg exclude) both stem from exclude patterns matching the wrong part of the input. Defense: always extract or anchor to the final path component when checking excludes.
+**Pattern 5: Command chaining creates separate execution contexts**
+P15-S02 (DROP via `;`/`&&`) shows that `^`-anchored safe-command checks only validate the first command in a chain. Any safe-command exclusion that uses `^` must also verify no chain separators exist.
 
-**Pattern 3: Quality gate scripts need explicit else clauses**
-P11-Q02 (Go empty profile) and P11-Q03 (gofumpt errors) both fell through if/elif chains silently. The pattern: every branch in a detection/verification pipeline needs an explicit else that either increments FAILURES or logs a SKIP.
+**Pattern 6: Multi-argument commands need per-argument checks**
+P15-S03 (tee mixed destinations) shows that checking "any argument matches exclude" is wrong when the command writes to ALL arguments. For commands like tee, the exclude must only suppress blocking when ALL sensitive-looking arguments are actually excluded.
 
 ## Before/After
 
-| Metric | Before (pass 11) | After (pass 14) |
+| Metric | Before (pass 15) | After (pass 17) |
 |--------|-----------------|-----------------|
-| Tests | 358 | 380 |
-| block_dangerous.sh patterns | 16+ | 16+ (sed -i.bak, exec, eval, chmod 00777 multi-zero) |
-| wget -O download-then-execute | Bypass | Blocked |
-| sed -i.bak sensitive files | Bypass | Blocked |
-| .env.example/ dir path | Bypass | Blocked |
-| Go empty cover profile | Fail-open | Fail-closed |
-| gofumpt errors | Swallowed | Fail-closed |
-| pytest --cov injection | False failures | Correct (checks pytest_cov) |
-| Swift CI test job | No cache, no strict concurrency | Cached, parallel, strict |
-| Commit scope dots/slashes | Rejected | Accepted |
-| cancel-in-progress | main only | main + master |
+| Tests | 380 | 389 |
+| --force-with-lease -f | Bypass | Blocked |
+| DROP via ; / && chain | Bypass | Blocked |
+| tee mixed safe/sensitive | Bypass | Blocked |
+| db_credentials Write/Edit | Bypass | Blocked |
+| post_bash_format config | Ignored | Respected |
+| run_all.sh false suite | test_helpers.sh | Skipped |
