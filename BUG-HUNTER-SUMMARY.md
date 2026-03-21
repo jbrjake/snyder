@@ -1,53 +1,45 @@
-# Bug Hunter Summary — Passes 15-17
+# Bug Hunter Summary — Passes 18-21
 
 ## Overview
-- **Total findings:** 10 (2 HIGH, 2 MED security, 2 MED test, 1 LOW quality, 3 LOW)
-- **Fixed:** 10
+- **Total findings:** 9 (7 security, 1 cosmetic, 1 doc)
+- **Fixed:** 9
 - **Deferred:** 0
-- **New tests added:** 9
-- **Final suite:** 389 tests, 17 suites, 0 failures, 7 skipped
-- **Commits:** 4
-- **Convergence:** Passes 16-17 both clean
+- **New tests added:** 15
+- **Final suite:** 404 tests, 17 suites, 0 failures, 7 skipped
+- **Commits:** 5
+- **Convergence:** Passes 20-21 both clean
 
-## Pass 15 Highlights
+## Pass 18 Highlights
 
-### HIGH
-- **`git push --force-with-lease -f` bypass:** The safe-push exclusion only checked long-form `--force`, not short `-f`. Combined with `--force-with-lease`, `-f` silently overrides the lease check in git.
-- **DROP TABLE safe-command bypass via `&&`/`;`:** `_DROP_SAFE` used `^` anchor checking only the first command in a chain. `echo hello; psql -c 'DROP TABLE users'` started with "echo" (safe) but chained a real DROP.
+### Security — New Blocking Patterns
+- **`git push origin +main` (refspec force push):** The `+` prefix on a refspec is an independent force-push mechanism in git, completely separate from `--force`/`-f`.
+- **`curl URL > file && bash file`:** Shell redirect download-then-execute — the most common real-world pattern, missed by the -o/--output check.
+- **`wget URL && bash file`:** wget without `-O` saves to a default filename.
+- **`base64 -d | bash`:** Encoded content piped to shell evades all pattern checks.
+- **`chmod a+rwx` / `a=rwx`:** Symbolic mode equivalent to `chmod 777`.
+- **`find / -delete`:** Recursive deletion on dangerous targets without using `rm`.
+- **`rm -v -rf /`:** Preceding flags before `-rf` broke the first-flag-cluster pattern.
 
-### MEDIUM — Security
-- **tee mixed-destination bypass:** `tee .env .env.example` was allowed because the exclude matched `.env.example`, ignoring that `.env` was also a write target. Fixed by stripping excluded files first, then re-checking for sensitive targets.
-- **block_sensitive_write.sh narrower patterns:** Case-glob patterns only matched `credentials`/`secrets` at basename start. `db_credentials`, `client_secrets.json` bypassed the Write/Edit hook. Widened to `*credentials`/`*secrets`.
-
-### MEDIUM — Tests
-- **lint_file config test unfalsifiable:** Ran on a non-existent file; script exited 0 regardless of config flag.
-- **type_check config test unfalsifiable:** Ran on empty dir; flag had no effect. (Deferred — requires tool-specific fixtures.)
-
-### LOW
-- **post_bash_format.sh ignored SNYDER_FORMAT_ON_EDIT:** Formatted files via Bash redirects even when user disabled formatting.
-- **run_all.sh executed test_helpers.sh:** Glob matched it as a test suite.
-- **Unused assert_exit_code helper:** Dead code in test_helpers.sh.
-- **quality_gate test missing run_tests assertion:** Didn't verify run_tests.sh produced output.
+### Pass 19
+- **`git push -u origin +main`:** +refspec pattern only consumed one token between push and +; needed `(\S+\s+)+` for flags.
 
 ## Systemic Patterns
 
-**Pattern 4: Short flags are distinct from long flags**
-P15-S01 (`-f` vs `--force`) is the same class as P8-001 (`-Rf` vs `-rf`). When checking for a dangerous flag, always check BOTH the long form AND the short form, including combined-flag variants.
+**Pattern 7: Alternative syntaxes for the same operation**
+`git push +refspec` (P18-S01), `chmod a+rwx` (P18-S05), `find -delete` (P18-S06), and `curl >` redirect (P18-S02) all perform operations already blocked for their canonical syntax. Each tool has multiple ways to achieve the same result.
 
-**Pattern 5: Command chaining creates separate execution contexts**
-P15-S02 (DROP via `;`/`&&`) shows that `^`-anchored safe-command checks only validate the first command in a chain. Any safe-command exclusion that uses `^` must also verify no chain separators exist.
-
-**Pattern 6: Multi-argument commands need per-argument checks**
-P15-S03 (tee mixed destinations) shows that checking "any argument matches exclude" is wrong when the command writes to ALL arguments. For commands like tee, the exclude must only suppress blocking when ALL sensitive-looking arguments are actually excluded.
+**Pattern 8: Greedy first-match breaks on preceding tokens**
+P18-002 (rm -v -rf) and P19-001 (+refspec with flags) both broke because patterns matched the first token after a keyword. Defense: use `(\S+\s+)*` or `(\S+\s+)+` to skip optional preceding tokens.
 
 ## Before/After
 
-| Metric | Before (pass 15) | After (pass 17) |
+| Metric | Before (pass 18) | After (pass 21) |
 |--------|-----------------|-----------------|
-| Tests | 380 | 389 |
-| --force-with-lease -f | Bypass | Blocked |
-| DROP via ; / && chain | Bypass | Blocked |
-| tee mixed safe/sensitive | Bypass | Blocked |
-| db_credentials Write/Edit | Bypass | Blocked |
-| post_bash_format config | Ignored | Respected |
-| run_all.sh false suite | test_helpers.sh | Skipped |
+| Tests | 389 | 404 |
+| git push +refspec | Bypass | Blocked |
+| curl > file && exec | Bypass | Blocked |
+| wget (no -O) && exec | Bypass | Blocked |
+| base64 -d pipe to shell | Bypass | Blocked |
+| chmod a+rwx / a=rwx | Bypass | Blocked |
+| find / -delete | Bypass | Blocked |
+| rm -v -rf / | Bypass | Blocked |
