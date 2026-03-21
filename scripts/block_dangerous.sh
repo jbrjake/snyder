@@ -47,6 +47,11 @@ if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-[
     fi
 fi
 
+# P18-S01: git push with + refspec prefix (force push without --force flag)
+if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+\S+\s+\+'; then
+    DENIED="git push with + refspec (force push). Snyder says: Nice try with the refspec trick. I read the man pages too."
+fi
+
 # --- Broad recursive deletes ---
 # BH-010: Catch separate flags (rm -r -f /) and long-form (rm --recursive --force /)
 # P2-008: Also catch path traversal (../..) as a dangerous target
@@ -88,13 +93,31 @@ if printf '%s\n' "$COMMAND" | grep -qE "curl\s.*\|\s*(${_SHELL_PAT})|wget\s.*\|\
 # P11-S01: wget -O needs \s+ after -O (space between flag and filename)
 elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*(-o|--output)\s+\S+.*(&&|;)\s*${_EXEC_PAT}|wget\s.*(-O\s+|--output-document(=|\s+))\S+.*(&&|;)\s*${_EXEC_PAT}"; then
     DENIED="Download-then-execute. Snyder says: Downloading and running in one command? I see what you're doing. Denied."
+# P18-S02: curl > file && exec (shell redirect variant)
+elif printf '%s\n' "$COMMAND" | grep -qE "curl\s.*>\s*\S+.*(&&|;)\s*${_EXEC_PAT}"; then
+    DENIED="Download-then-execute. Snyder says: Redirecting curl output and executing it? Same trick, different syntax. Denied."
+# P18-S03: wget without -O && exec (saves to default filename)
+elif printf '%s\n' "$COMMAND" | grep -qE "wget\s+\S+.*(&&|;)\s*${_EXEC_PAT}"; then
+    DENIED="Download-then-execute. Snyder says: wget and execute. I see you. Denied."
+# P18-S04: base64 decode piped to shell (obfuscation bypass)
+elif printf '%s\n' "$COMMAND" | grep -qE "base64\s+(-d|--decode).*\|\s*(${_SHELL_PAT})"; then
+    DENIED="Encoded content piped to shell. Snyder says: Base64 obfuscation to hide malicious commands? I'm not that easy to fool."
 fi
 
 # --- chmod 777 ---
 # P7-002: Match octal prefix 0777 as well as 777
 # P11-S03: Match any number of leading zeros (00777, 000777, etc.)
+# P18-S05: Match symbolic modes a+rwx, ugo+rwx, a=rwx
 if printf '%s\n' "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?0*777'; then
     DENIED="chmod 777. Snyder says: World-writable permissions. Might as well leave the front door open with a sign that says 'rob me'."
+elif printf '%s\n' "$COMMAND" | grep -qE 'chmod\s+(-R\s+)?(a\+rwx|ugo\+rwx|a=rwx)'; then
+    DENIED="chmod world-writable. Snyder says: Symbolic mode, same result. World-writable permissions. Denied."
+fi
+
+# P18-S06: find -delete on dangerous targets (/ and ~ only — . is normal for find)
+_FIND_DANGEROUS='(/(\s|$)|\*(\s|$)|~(\s|$))'
+if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "find\s+${_FIND_DANGEROUS}.*-delete"; then
+    DENIED="find -delete on broad target. Snyder says: find -delete is rm -rf's quieter cousin. Still denied."
 fi
 
 # --- Writing to sensitive files ---
