@@ -48,7 +48,8 @@ if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-[
 fi
 
 # P18-S01: git push with + refspec prefix (force push without --force flag)
-if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+\S+\s+\+'; then
+# P19-001: Use (\S+\s+)+ to handle flags between push and refspec (e.g., git push -u origin +main)
+if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+(\S+\s+)+\+'; then
     DENIED="git push with + refspec (force push). Snyder says: Nice try with the refspec trick. I read the man pages too."
 fi
 
