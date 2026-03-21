@@ -37,7 +37,10 @@ DENIED=""
 if printf '%s\n' "$COMMAND" | grep -qE 'git\s+push\s+.*--force|git\s+push\s+.*-[a-zA-Z]*f'; then
     # Only allow if --force-with-lease is present AND standalone --force is NOT
     # P7-007: Also allow --force-if-includes (safe safety check, like --force-with-lease)
-    if printf '%s\n' "$COMMAND" | grep -qE '\-\-force-(with-lease|if-includes)' && ! printf '%s\n' "$COMMAND" | grep -qE '\-\-force(\s|$)'; then
+    # P15-S01: Also check for short -f (including combined like -uf) which overrides lease
+    if printf '%s\n' "$COMMAND" | grep -qE '\-\-force-(with-lease|if-includes)' && \
+       ! printf '%s\n' "$COMMAND" | grep -qE '\-\-force(\s|$)' && \
+       ! printf '%s\n' "$COMMAND" | grep -qE '\s-[a-zA-Z]*f[a-zA-Z]*(\s|$)'; then
         : # Safe: --force-with-lease or --force-if-includes without --force
     else
         DENIED="git push --force. Snyder says: Force push is how history gets rewritten. I don't allow it."
@@ -115,10 +118,13 @@ if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE ">\s*${_SENSITIVE}" && ! printf
 elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+(\S+\s+)*${_SENSITIVE}" && \
      ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "(cp|mv)\s+(\S+\s+)+\S*${_SENSITIVE_EXCLUDE}"; then
     DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
-# P12-S02: tee exclude uses * (zero+) — all tee args are output destinations, no source/dest ambiguity
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}" && \
-     ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*\S*${_SENSITIVE_EXCLUDE}(\s|$)"; then
-    DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+# P15-S03: tee writes ALL args — strip excluded files, re-check for remaining sensitive targets
+# This prevents tee .env .env.example from being allowed (mixed safe/sensitive destinations)
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "tee\s+(\S+\s+)*${_SENSITIVE}"; then
+    _TEE_CMD=$(printf '%s\n' "$COMMAND_UNQUOTED" | sed -E 's/[^ ]*\.env\.(example|sample|template)//gi')
+    if printf '%s\n' "$_TEE_CMD" | grep -qiE "${_SENSITIVE}"; then
+        DENIED="Writing to sensitive file. Snyder says: Hands off the secrets files. Those are above your pay grade."
+    fi
 # P12-S01: sed -i.bak (BSD backup suffix) and --in-place=.bak bypass — match optional suffix
 elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i\S*|--in-place(=\S*)?)\s+.*${_SENSITIVE}" && \
      ! printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "sed\s+(-i\S*|--in-place(=\S*)?)\s+.*\S*${_SENSITIVE_EXCLUDE}"; then
@@ -141,8 +147,9 @@ fi
 # P3-022: Extended exclusion list includes sed, awk, perl, find, jq, yq
 _DROP_SAFE='^(grep|rg|ag|echo|printf|cat|head|tail|less|more|sed|awk|perl|find|jq|yq|python|python3|ruby|node)\s'
 if printf '%s\n' "$COMMAND" | grep -qiE 'drop\s+(database|table|schema)\b'; then
-    # Only apply the safe-command exclusion if there are no pipes (piped commands could reach a DB)
-    if printf '%s\n' "$COMMAND" | grep -qE '\|'; then
+    # Only apply the safe-command exclusion if there are no pipes or chains (could reach a DB)
+    # P15-S02: Also catch && and ; chains — safe command prefix only validates the first in chain
+    if printf '%s\n' "$COMMAND" | grep -qE '\||&&|;'; then
         DENIED="DROP DATABASE/TABLE/SCHEMA. Snyder says: Dropping production data? I don't think so, pal."
     elif ! printf '%s\n' "$COMMAND" | grep -qE "${_DROP_SAFE}"; then
         DENIED="DROP DATABASE/TABLE/SCHEMA. Snyder says: Dropping production data? I don't think so, pal."

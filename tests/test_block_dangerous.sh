@@ -164,6 +164,16 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks --force-with-lease --force (force wins
 EXIT=$(run_block_exit "git push --force --force-with-lease origin main")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks --force --force-with-lease (force wins)"; else fail "blocks --force --force-with-lease" "exit $EXIT"; fi
 
+# P15-S01: --force-with-lease + short -f should still block
+EXIT=$(run_block_exit "git push --force-with-lease -f origin main")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks --force-with-lease -f (short force wins)"; else fail "blocks --force-with-lease -f" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "git push -f --force-with-lease origin main")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks -f --force-with-lease"; else fail "blocks -f --force-with-lease" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "git push --force-if-includes -uf origin main")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks --force-if-includes -uf (combined short force)"; else fail "blocks --force-if-includes -uf" "exit $EXIT"; fi
+
 # P7-007: --force-if-includes is safe (like --force-with-lease)
 EXIT=$(run_block_exit "git push --force-if-includes origin main")
 if [[ "$EXIT" -eq 0 ]]; then pass "allows git push --force-if-includes"; else fail "allows --force-if-includes" "exit $EXIT"; fi
@@ -420,6 +430,10 @@ if [[ "$EXIT" -eq 0 ]]; then pass "allows tee -a .env.example"; else fail "allow
 EXIT=$(run_block_exit "tee .env.example")
 if [[ "$EXIT" -eq 0 ]]; then pass "allows tee .env.example (no flags)"; else fail "allows tee .env.example (no flags)" "exit $EXIT"; fi
 
+# P15-S03: tee with mixed safe/sensitive destinations should block
+EXIT=$(run_block_exit "tee .env .env.example")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks tee .env .env.example (mixed)"; else fail "blocks tee .env .env.example" "exit $EXIT"; fi
+
 # --- P7-002: chmod 0777 octal prefix ---
 
 echo ""
@@ -538,6 +552,13 @@ echo "DROP pipe bypass (P3-012):"
 
 EXIT=$(run_block_json_exit "echo 'DROP TABLE users' | psql")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks piped DROP to psql"; else fail "blocks piped DROP to psql" "exit $EXIT"; fi
+
+# P15-S02: DROP via && / ; chaining should still block
+EXIT=$(run_block_json_exit "echo hello; psql -c 'DROP TABLE users'")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks DROP via semicolon chain"; else fail "blocks DROP via semicolon chain" "exit $EXIT"; fi
+
+EXIT=$(run_block_json_exit "echo hello && mysql -e 'DROP DATABASE mydb'")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks DROP via && chain"; else fail "blocks DROP via && chain" "exit $EXIT"; fi
 
 # But sed processing SQL files (no pipe to DB) should be allowed
 EXIT=$(run_block_exit "sed s/drop/create/ migration.sql")
