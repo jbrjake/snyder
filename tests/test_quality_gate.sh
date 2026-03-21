@@ -31,7 +31,8 @@ OUTPUT=$("$SCRIPT" "$TEST_TMPDIR" 2>&1)
 # With no detected languages, they should all produce some output
 # (even if just "all clean" messages)
 # P11-T08: Assert each sub-script produced output, not just a count of "Snyder"
-echo "$OUTPUT" | assert_contains "gate ran lint" "verdict"
+# P12-T01: Use "All clean" which is unique to lint_project.sh success output
+echo "$OUTPUT" | assert_contains "gate ran lint" "All clean"
 echo "$OUTPUT" | assert_contains "gate ran type check" "Types"
 echo "$OUTPUT" | assert_contains "gate produced final verdict" "gate verdict"
 

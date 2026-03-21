@@ -111,7 +111,7 @@ Do not try to roll your own Rust caching with `actions/cache`. `rust-cache` hand
 ```yaml
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 ```
 
 The conditional `cancel-in-progress` ensures main branch pushes always complete (for history), while PR pushes cancel stale runs.
@@ -205,7 +205,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
 jobs:
   format:
@@ -278,7 +278,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
 jobs:
   format:
@@ -338,7 +338,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
 env:
   RUSTFLAGS: "-D warnings"
@@ -396,7 +396,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
 jobs:
   lint:
@@ -417,7 +417,7 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm
           key: swift-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
       - run: swift build -Xswiftc -warnings-as-errors -Xswiftc -strict-concurrency=complete
-      - run: swift test
+      - run: swift test --parallel --enable-code-coverage -Xswiftc -warnings-as-errors
 ```
 
 ---
