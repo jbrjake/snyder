@@ -1,61 +1,68 @@
-# Bug Hunter Summary — Passes 7-10
+# Bug Hunter Summary — Passes 11-14
 
 ## Overview
-- **Total findings:** 30 (4 HIGH, 15 MED, 9 LOW, 2 LOW-MED)
-- **Fixed:** 30
+- **Total findings:** 24 (1 HIGH, 10 MED, 13 LOW)
+- **Fixed:** 24
 - **Deferred:** 0
-- **New tests added:** 26
-- **Final suite:** 358 tests, 17 suites, 0 failures, 6 skipped
-- **Commits:** 11
-- **Convergence:** Passes 9-10 both clean
+- **New tests added:** 22
+- **Final suite:** 380 tests, 17 suites, 0 failures, 7 skipped
+- **Commits:** 6
+- **Convergence:** Passes 13-14 both clean
 
-## Pass 7 Highlights (20 findings)
-
-### HIGH
-- **cp .env.example .env bypass:** _SENSITIVE_EXCLUDE checked the whole command, not the destination. `cp .env.example .env` was allowed because .env.example matched the exclude.
-
-### MEDIUM
-- **Multi-language fail-closed:** All 5 quality gate scripts used a single boolean — one language having tools masked others. Fixed to per-language counting across lint_project, type_check, run_tests, security_scan, check_coverage.
-- **BSD mktemp:** Suffix after XXXXXX prevents randomization on macOS.
-- **chmod 0777:** Octal prefix bypassed the 777 check.
-- **Pattern sync:** .jks/.p12, bare secrets/.secrets missing from block_dangerous.sh.
-- **Download-then-execute:** Only checked `&&`, not `;`. Missing `source`/`.` as execution methods.
-- **swift.md:** Contradicted warnings_as_errors.md on Xcode build setting level.
-
-## Pass 8 Highlights (10 findings)
+## Pass 11 Highlights (18 findings)
 
 ### HIGH
-- **rm -Rf (uppercase R):** POSIX canonical form on macOS not caught. Regex used `[a-z]` instead of `[a-zA-Z]`.
-- **cp -v src .env:** Flags before source pushed destination out of the single `\S+` match.
-- **Rust lint empty on macOS:** `grep "^warning\|^error"` used GNU BRE `\|` that BSD grep ignores silently.
+- **wget `-O` download-then-execute bypass:** `-O\S+` required non-whitespace immediately after `-O`, but `wget -O /tmp/f` has a space. The most common wget download syntax was unblocked.
+
+### MEDIUM — Security
+- **.env.example/ directory path bypass:** Sensitive file exclude checked substring, not final path component. `echo secret > .env.example/.env` passed.
+- **chmod 00777 double-zero octal:** `0?` allowed only one zero prefix; `chmod 00777` bypassed.
+- **exec/eval missing from _EXEC_PAT:** Download-then-exec and download-then-eval not caught.
+
+### MEDIUM — Quality Gate
+- **--cov guarded by wrong condition:** `command -v coverage` checked the CLI, but `--cov` requires `pytest-cov`. False failures when coverage installed without pytest-cov.
+- **Go empty cover profile fail-open:** No else clause when cover profile was empty — silently passed.
+- **gofumpt error swallowing:** `|| true` coerced all errors to exit 0 — fail-open.
+
+### MEDIUM — Docs/CI
+- **swift-test CI missing strict concurrency:** Hardcoded flags instead of using `_SWIFT_BUILD_FLAGS`.
+- **Commit scope regex too restrictive:** `[a-zA-Z0-9_-]` rejected dots and slashes valid per Conventional Commits spec.
+
+## Pass 12 Highlights (6 findings)
 
 ### MEDIUM
-- **sudo python3:** `(sudo\s+)?` only applied to sh variants due to alternation precedence.
-- **curl --output:** Long-form flag not matched alongside -o.
-- **tee -a .env.example:** False positive — exclude didn't handle flags.
-- **.credentials.*:** Missing from block_sensitive_write.sh (same gap as .secrets.* fixed in pass 7).
+- **sed -i.bak bypass:** BSD backup suffix glued to `-i` (no space) defeated the `\s+` pattern.
+
+### LOW
+- **tee .env.example false positive:** Exclude required 1+ preceding tokens; bare `tee .env.example` had none.
+- **Reference docs cancel-in-progress:** Only protected `main`, not `master`.
+- **swift-test CI missing cache:** Cold builds on expensive macOS runners.
+- **github_actions.md swift test bare:** Missing --parallel, --enable-code-coverage, -Xswiftc flags.
+- **quality_gate lint assertion:** "verdict" appeared in gate's own output, not uniquely lint's.
 
 ## Systemic Patterns
 
-**Pattern 1: macOS is primary but BSD tool differences persist**
-Three findings (BSD grep `\|`, BSD mktemp suffix, uppercase `rm -R`) all stem from GNU vs BSD behavior. The codebase is now clean, but future contributors should test on macOS.
+**Pattern 1: sed on macOS is a different beast**
+P12-S01 (sed -i.bak) joins P7-009 (BSD mktemp), P8-001 (rm -Rf), P8-003 (BSD grep) as another BSD vs GNU divergence. The `-i` flag behavior is the most notorious difference. Future patterns should always account for BSD sed's backup-extension-as-suffix idiom.
 
-**Pattern 2: Regex alternation precedence creates subtle gaps**
-The `sudo` fix (P8-003) and the exclude pattern regression (P8-002 vs P7-001) both involved ERE alternation not grouping as expected. Parenthesize all alternatives.
+**Pattern 2: Exclude patterns must be anchored to the right component**
+P11-S02 (.env.example/ directory) and P12-S02 (tee zero-arg exclude) both stem from exclude patterns matching the wrong part of the input. Defense: always extract or anchor to the final path component when checking excludes.
 
-**Pattern 3: Defense-in-depth scripts drift independently**
-block_dangerous.sh and block_sensitive_write.sh protect overlapping file sets with different techniques. Three findings (P7-003, P7-004, P8-F2) were sync gaps. Both are now aligned.
+**Pattern 3: Quality gate scripts need explicit else clauses**
+P11-Q02 (Go empty profile) and P11-Q03 (gofumpt errors) both fell through if/elif chains silently. The pattern: every branch in a detection/verification pipeline needs an explicit else that either increments FAILURES or logs a SKIP.
 
 ## Before/After
 
-| Metric | Before (pass 7) | After (pass 10) |
+| Metric | Before (pass 11) | After (pass 14) |
 |--------|-----------------|-----------------|
-| Tests | 332 | 358 |
-| block_dangerous.sh patterns | 13 | 16+ (rm -Rf, chmod 0777, .jks/.p12, secrets, sudo, --output, source/.) |
-| block_sensitive_write.sh patterns | 4 categories | 4 categories + .secrets.* + .credentials.* |
-| macOS bash 3.2 safe | Yes | Yes |
-| macOS BSD grep safe | No (Rust lint) | Yes |
-| Multi-language fail-closed | Broken (single boolean) | Fixed (per-language counting) |
-| cp/mv with flags | Bypass | Blocked |
-| rm -Rf (uppercase) | Bypass | Blocked |
-| Download-then-execute | && only | && and ; with sudo, source, ., --output |
+| Tests | 358 | 380 |
+| block_dangerous.sh patterns | 16+ | 16+ (sed -i.bak, exec, eval, chmod 00777 multi-zero) |
+| wget -O download-then-execute | Bypass | Blocked |
+| sed -i.bak sensitive files | Bypass | Blocked |
+| .env.example/ dir path | Bypass | Blocked |
+| Go empty cover profile | Fail-open | Fail-closed |
+| gofumpt errors | Swallowed | Fail-closed |
+| pytest --cov injection | False failures | Correct (checks pytest_cov) |
+| Swift CI test job | No cache, no strict concurrency | Cached, parallel, strict |
+| Commit scope dots/slashes | Rejected | Accepted |
+| cancel-in-progress | main only | main + master |
