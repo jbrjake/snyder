@@ -54,13 +54,15 @@ fi
 # P3-002: Use quote-stripped command for rm target matching
 _RM_TARGETS='(/(\s|$|\*)|\*(\s|$)|\.\.(/\.\.)*(\s|$)|\.(\s|$)|~(\s|$))'
 # P8-001: Case-insensitive flag matching — rm -Rf is POSIX canonical on macOS
-if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+(-[a-zA-Z]*[rR][a-zA-Z]*[fF]|-[a-zA-Z]*[fF][a-zA-Z]*[rR])[a-zA-Z]*\s+${_RM_TARGETS}"; then
+# P18-002: Allow optional preceding flags (-v, --verbose, etc.) before dangerous flags
+_RM_PRE='(-\S+\s+)*'
+if printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+${_RM_PRE}(-[a-zA-Z]*[rR][a-zA-Z]*[fF]|-[a-zA-Z]*[fF][a-zA-Z]*[rR])[a-zA-Z]*\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "rm\s+(-r\s+-f|-f\s+-r)\s+${_RM_TARGETS}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qiE "rm\s+${_RM_PRE}(-r\s+-f|-f\s+-r)\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+--recursive\s+--force\s+${_RM_TARGETS}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+${_RM_PRE}--recursive\s+--force\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
-elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+--force\s+--recursive\s+${_RM_TARGETS}"; then
+elif printf '%s\n' "$COMMAND_UNQUOTED" | grep -qE "rm\s+${_RM_PRE}--force\s+--recursive\s+${_RM_TARGETS}"; then
     DENIED="Broad recursive delete. Snyder says: I've seen careers end this way. Denied."
 fi
 

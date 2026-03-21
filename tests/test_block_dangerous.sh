@@ -124,6 +124,16 @@ if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm --recursive --force /"; else fail "
 EXIT=$(run_block_exit "rm --force --recursive .")
 if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm --force --recursive ."; else fail "blocks rm --force --recursive ." "exit $EXIT"; fi
 
+# P18-002: Preceding flags before -rf should still be caught
+EXIT=$(run_block_exit "rm -v -rf /")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -v -rf / (preceding flag)"; else fail "blocks rm -v -rf /" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "rm --verbose -rf /")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm --verbose -rf /"; else fail "blocks rm --verbose -rf /" "exit $EXIT"; fi
+
+EXIT=$(run_block_exit "rm -v -r -f /")
+if [[ "$EXIT" -eq 2 ]]; then pass "blocks rm -v -r -f / (3 separate flags)"; else fail "blocks rm -v -r -f /" "exit $EXIT"; fi
+
 # --- BH-012: curl | sudo bash ---
 
 echo ""
