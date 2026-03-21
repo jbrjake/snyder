@@ -10,7 +10,8 @@ INPUT=$(cat)
 
 COMMAND=$(printf '%s\n' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 
-if [[ -z "$COMMAND" ]]; then
+# P15-Q01: Respect SNYDER_FORMAT_ON_EDIT (consistent with format_file.sh)
+if [[ "${SNYDER_FORMAT_ON_EDIT:-true}" != "true" ]] || [[ -z "$COMMAND" ]]; then
     exit 0
 fi
 

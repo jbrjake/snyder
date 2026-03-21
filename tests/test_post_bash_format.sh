@@ -100,4 +100,21 @@ fi
 EXIT=$(run_post_bash_exit "echo x | tee /tmp/nonexistent.go")
 if [[ "$EXIT" -eq 0 ]]; then pass "exits 0 for tee to non-existent .go file"; else fail "exits 0 for tee to non-existent .go file" "exit $EXIT"; fi
 
+# P15-Q01: SNYDER_FORMAT_ON_EDIT=false should skip formatting
+if command -v ruff &>/dev/null; then
+    cat > "$TEST_TMPDIR/skip_fmt.py" << 'PYEOF'
+x  =   1
+PYEOF
+    BEFORE=$(cat "$TEST_TMPDIR/skip_fmt.py")
+    SNYDER_FORMAT_ON_EDIT=false run_post_bash "cat > $TEST_TMPDIR/skip_fmt.py" > /dev/null 2>&1
+    AFTER=$(cat "$TEST_TMPDIR/skip_fmt.py")
+    if [[ "$BEFORE" == "$AFTER" ]]; then
+        pass "SNYDER_FORMAT_ON_EDIT=false skips bash redirect formatting"
+    else
+        fail "SNYDER_FORMAT_ON_EDIT=false should skip formatting" "file was modified"
+    fi
+else
+    skip "format config test" "ruff not installed"
+fi
+
 finish
