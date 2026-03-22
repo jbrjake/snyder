@@ -1,7 +1,7 @@
 {
   "name": "snyder",
   "description": "Automated code quality enforcement for Python, Go, Rust, and Swift. Auto-formats every edit, lints every file, blocks dangerous commands, and refuses to let Claude say done until the tests pass. Petty about it.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Jon Rubin",
     "email": "jb.rubin@gmail.com",
